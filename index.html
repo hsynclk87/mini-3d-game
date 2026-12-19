@@ -92,7 +92,7 @@ const $=id=>document.getElementById(id),th=$('throttle'),br=$('brake');
 function setThrottle(v){throttle=Math.max(0,Math.min(100,v));th.value=throttle;$('throttleVal').textContent=throttle+'%'}
 function setBrake(v){brake=Math.max(0,Math.min(100,v));br.value=brake;$('brakeVal').textContent=brake+'%';if(brake>0)setThrottle(0)}
 th.addEventListener('input',()=>setThrottle(+th.value));br.addEventListener('input',()=>setBrake(+br.value));
-$('forward').onclick=()=>{direction=1;$('direction').textContent='İLERİ'};$('neutral').onclick=()=>{setThrottle(0);direction=0;$('direction').textContent='BOŞ'};
+$('forward').onclick=()=>{direction=1;$('direction').textContent='İLERİ';setBrake(0);if(throttle<25)setThrottle(35);$('message').textContent='İLERİ VİTES — çekiş veriliyor'};$('neutral').onclick=()=>{setThrottle(0);direction=0;$('direction').textContent='BOŞ'};
 $('emergency').onclick=()=>{setBrake(100);score=Math.max(0,score-2);$('message').textContent='ACİL FREN DEVREDE'};
 $('horn').onclick=()=>{try{const ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=220;g.gain.value=.08;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.1)}catch(e){}};
 $('start').onclick=()=>{$('overlay').style.display='none';started=true;direction=1;$('direction').textContent='İLERİ';setBrake(0);setThrottle(35);$('message').textContent='SEFER BAŞLADI — çekiş kolunu artırarak hızlanın';};
