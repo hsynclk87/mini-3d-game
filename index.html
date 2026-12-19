@@ -110,8 +110,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(kmh>limit+2){score=Math.max(0,score-dt*1.8);$('message').textContent='HIZ İHLALİ — hızınızı düşürün';}else if(red&&position>920){score=Math.max(0,score-dt*12);$('message').textContent='KIRMIZI SİNYAL İHLALİ';}
  $('speed').textContent=Math.round(kmh);$('target').textContent=Math.round(throttle/100*120)+' km/sa';$('distance').textContent=(position/1000).toFixed(2)+' km';$('pressure').textContent=(5-brake*.035).toFixed(1)+' bar';$('power').textContent=Math.round(throttle/100*5600)+' kW';$('grade').textContent=(grade*100).toFixed(1)+'%';$('score').textContent=Math.round(score);
  $('clock').textContent='08:'+String(42+Math.floor(elapsed/60)).padStart(2,'0');
- if(position>2070&&speed<.7){finished=true;$('overlay').style.display='flex';$('card').innerHTML='<h1>SEFER TAMAMLANDI</h1><p>İzmit istasyonuna ulaştınız ve tren durdu.</p><p>Sefer puanı: '+Math.round(score)+'/100</p><button onclick="location.reload()">YENİ SEFER</button>'}
- if(position>2200&&speed>1){score=Math.max(0,score-dt*4);$('message').textContent='İSTASYON SONUNU AŞIYORSUNUZ — FREN YAPIN'}
+ if(position>2120&&position<2270&&speed<.7){finished=true;$('overlay').style.display='flex';$('card').innerHTML='<h1>SEFER TAMAMLANDI</h1><p>İzmit istasyonuna ulaştınız ve tren durdu.</p><p>Sefer puanı: '+Math.round(score)+'/100</p><button onclick="location.reload()">YENİ SEFER</button>'}
+ if(position>2270&&speed>1){score=Math.max(0,score-dt*4);$('message').textContent='DURMA NOKTASINI AŞIYORSUNUZ — FREN YAPIN'}
  }
  renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
