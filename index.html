@@ -1,149 +1,118 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#081510">
-<title>Kayıp Orman: Kristal Avı</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820"><title>Demiryolu Simülatörü — Makinist Kabini</title>
 <style>
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:#f4f8ee;background:#081510}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{touch-action:none}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
-.top{position:absolute;top:14px;left:14px;display:flex;gap:10px;align-items:flex-start}
-.card{background:#07140fd9;border:1px solid #d8f5d02b;backdrop-filter:blur(12px);border-radius:15px;padding:11px 14px;box-shadow:0 8px 30px #0005}
-.brand{font-size:11px;letter-spacing:.18em;color:#a8d7a2;font-weight:800}.objective{font-size:14px;font-weight:750;margin-top:3px}
-.stats{position:absolute;top:14px;right:14px;width:175px}
-.statline{display:flex;justify-content:space-between;font-size:11px;color:#c4d6c0;margin:5px 0}
-.track{height:7px;border-radius:20px;background:#ffffff1a;overflow:hidden}.fill{height:100%;width:100%;border-radius:20px;transition:width .15s}
-#healthFill{background:linear-gradient(90deg,#d95748,#ff9c76)}#staminaFill{background:linear-gradient(90deg,#b5d65a,#e5ed8b)}
-#crystalCount{font-size:19px;font-weight:850;color:#9fffe0}
-#toast{position:absolute;top:100px;left:50%;transform:translateX(-50%);background:#07140fe8;border:1px solid #a8e9c45c;padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;transition:opacity .25s;text-align:center}
-#crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;border:1px solid #ffffffb0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 10px #fff8}
-#bottomHint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font-size:11px;color:#d7e6d2;background:#07140fc9;border:1px solid #ffffff20;padding:8px 12px;border-radius:10px;white-space:nowrap}
-#pauseBtn{position:absolute;right:14px;bottom:14px;pointer-events:auto;border:1px solid #ffffff35;background:#07140fdc;color:white;border-radius:12px;padding:10px 14px;font-weight:800}
-#overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#183b2bdc,#06100ff2 75%);padding:18px}
-#menu{width:min(520px,100%);border:1px solid #bce9c43d;border-radius:25px;background:linear-gradient(145deg,#10291feF,#091811f5);padding:clamp(22px,5vw,38px);box-shadow:0 25px 90px #0009;text-align:center}
-.eyebrow{font-size:10px;letter-spacing:.28em;color:#9bd4a0;font-weight:900}
-h1{font-size:clamp(30px,7vw,48px);line-height:1.03;margin:12px 0 10px;letter-spacing:-.04em}
-.sub{color:#c3d5c3;line-height:1.65;font-size:14px;margin:0 auto 20px;max-width:410px}
-.features{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:20px 0 23px;text-align:left}
-.feature{border:1px solid #ffffff19;background:#ffffff08;border-radius:12px;padding:10px;font-size:12px;color:#d7e5d3}
-.feature b{display:block;color:#a9e8b2;margin-bottom:3px}
-button{font:inherit;cursor:pointer}
-#startBtn{width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(110deg,#9ce8a5,#c9ef9a);color:#102419;font-weight:900;font-size:15px;box-shadow:0 8px 25px #9ce8a533}
-#startBtn:active{transform:translateY(1px)}
-#menuNote{font-size:11px;color:#829d87;margin:14px 0 0;line-height:1.5}
-#mobile{display:none;position:fixed;inset:0;z-index:3;pointer-events:none;touch-action:none}
-#joy{position:absolute;left:20px;bottom:25px;width:130px;height:130px;border:1px solid #ffffff60;background:#07140f55;border-radius:50%;pointer-events:auto;touch-action:none}
-#nub{position:absolute;width:48px;height:48px;left:40px;top:40px;border-radius:50%;background:#a8e7b9dd;border:2px solid #efffee;box-shadow:0 3px 16px #0008}
-#run{position:absolute;right:22px;bottom:34px;width:72px;height:72px;border-radius:50%;border:2px solid #ffffff9c;background:#d5ef8ddd;color:#23351c;font-size:12px;font-weight:950;pointer-events:auto;touch-action:none}
-#lookLabel{position:absolute;right:16px;bottom:118px;color:#ffffffa8;font-size:10px;text-shadow:0 2px 5px #000}
-@media(pointer:coarse),(max-width:760px){#mobile{display:block}#bottomHint{display:none}.top{top:9px;left:9px}.stats{top:9px;right:9px;width:135px}.card{padding:9px 11px}.objective{font-size:12px}#crystalCount{font-size:16px}#pauseBtn{bottom:12px;right:12px;padding:8px 11px}}
-@media(max-width:390px){#joy{width:112px;height:112px;left:13px;bottom:18px}#nub{left:32px;top:32px}#run{width:62px;height:62px;right:14px;bottom:26px}.stats{width:120px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111820;color:#eef3f7;font-family:Arial,Helvetica,sans-serif}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}.panel{background:linear-gradient(145deg,rgba(8,15,21,.94),rgba(20,30,38,.88));border:1px solid #53616b;border-radius:8px;box-shadow:0 8px 30px #0008}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#route{padding:10px 14px;min-width:220px}#route strong{display:block;font-size:13px;letter-spacing:1.5px;color:#a9c1ce}#route span{font-size:19px;font-weight:700}
+#status{padding:10px 14px;text-align:right;min-width:160px}#status b{font-size:22px;color:#f4c76b}#status small{display:block;color:#aebbc4}
+#bottom{position:absolute;bottom:12px;left:12px;right:12px;display:grid;grid-template-columns:minmax(190px,1fr) minmax(300px,1.5fr) minmax(190px,1fr);gap:10px;align-items:end}
+.instrument{padding:12px}.instrument h3{font-size:11px;letter-spacing:1.4px;color:#9fb2bd;margin:0 0 9px}
+.gauge{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}.unit{font-size:12px;color:#aebbc4}.row{display:flex;justify-content:space-between;gap:12px;margin:7px 0;font-size:13px}
+#controls{padding:12px 16px}#controls label{display:flex;justify-content:space-between;font-size:12px;color:#c4d0d7;margin:6px 0}
+input[type=range]{width:100%;accent-color:#d5a64f;height:22px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}button{pointer-events:auto;border:1px solid #697985;background:#263640;color:#fff;padding:9px 13px;border-radius:5px;font-weight:700;cursor:pointer}button:active{background:#b37d32}button.danger{background:#642f2b}
+#signalLamp{display:inline-block;width:12px;height:12px;border-radius:50%;background:#3bd27a;box-shadow:0 0 12px currentColor;margin-right:7px}
+#message{position:absolute;top:88px;left:50%;transform:translateX(-50%);padding:9px 16px;font-size:13px;white-space:nowrap}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071018cc,#071018ee);z-index:5;padding:20px}
+#card{max-width:620px;padding:30px;text-align:center}#card h1{font-size:clamp(28px,5vw,48px);margin:0 0 8px;letter-spacing:1px}#card p{color:#c0ccd3;line-height:1.6}#card button{font-size:16px;padding:13px 26px;background:#9a6c2f;border-color:#d8ad68}
+#help{font-size:12px!important;color:#93a5af!important}
+@media(max-width:720px){#bottom{grid-template-columns:1fr 1fr;gap:6px}#controls{grid-column:1/3;grid-row:1}.instrument{padding:8px}.gauge{font-size:26px}#route{min-width:0}#route span{font-size:15px}#status{min-width:0}#message{top:75px;font-size:11px}button{padding:8px 10px}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="hud">
- <div class="top">
-  <div class="card"><div class="brand">KAYIP ORMAN</div><div class="objective">Kadim kristalleri bul</div></div>
-  <div class="card"><div class="brand">TOPLANAN</div><div id="crystalCount">0 / 10</div></div>
+ <div id="top">
+  <div id="route" class="panel"><strong>ANA HAT · SEFER 804</strong><span>Gebze → İzmit</span><div class="unit">Elektrikli lokomotif · Yolcu treni</div></div>
+  <div id="status" class="panel"><b id="clock">08:42</b><small><span id="signalLamp"></span><span id="signalText">SİNYAL: SERBEST</span></small><small id="limitText">Hız limiti: 120 km/sa</small></div>
  </div>
- <div class="card stats">
-  <div class="statline"><b>SAĞLIK</b><span id="healthText">100%</span></div><div class="track"><div id="healthFill" class="fill"></div></div>
-  <div class="statline"><b>ENERJİ</b><span id="staminaText">100%</span></div><div class="track"><div id="staminaFill" class="fill"></div></div>
+ <div id="message" class="panel">Makinist kabini · Sinyalleri ve hız limitlerini takip edin</div>
+ <div id="bottom">
+  <div class="instrument panel">
+   <h3>HIZ GÖSTERGESİ</h3><div class="gauge"><span id="speed">0</span> <span class="unit">km/sa</span></div>
+   <div class="row"><span>Hedef hız</span><b id="target">0 km/sa</b></div><div class="row"><span>Kat edilen</span><b id="distance">0.0 km</b></div>
+   <div class="row"><span>Hava freni</span><b id="pressure">5.0 bar</b></div>
+  </div>
+  <div id="controls" class="panel">
+   <h3>LOKOMOTİF KUMANDALARI</h3>
+   <label>ÇEKİŞ KOLU <b id="throttleVal">0%</b></label><input id="throttle" type="range" min="0" max="100" value="0" step="5">
+   <label>FREN KOLU <b id="brakeVal">0%</b></label><input id="brake" type="range" min="0" max="100" value="0" step="5">
+   <div class="buttons"><button id="forward">İLERİ</button><button id="neutral">BOŞ</button><button id="horn">KORNA</button><button id="emergency" class="danger">ACİL FREN</button></div>
+  </div>
+  <div class="instrument panel">
+   <h3>SÜRÜŞ BİLGİLERİ</h3><div class="row"><span>Reversör</span><b id="direction">İLERİ</b></div>
+   <div class="row"><span>Motor gücü</span><b id="power">0 kW</b></div><div class="row"><span>Hat eğimi</span><b id="grade">%0.0</b></div>
+   <div class="row"><span>Sefer puanı</span><b id="score">100</b></div>
+  </div>
  </div>
- <div id="crosshair"></div><div id="toast"></div>
- <div id="bottomHint">W A S D: hareket · Fare: bakış · Shift: koş · ESC: duraklat</div>
- <button id="pauseBtn">Ⅱ DURAKLAT</button>
 </div>
-<div id="mobile">
- <div id="joy"><div id="nub"></div></div>
- <button id="run">KOŞ</button><div id="lookLabel">SAĞ TARAFI SÜRÜKLE · BAKIŞ</div>
-</div>
-<div id="overlay"><div id="menu">
- <div class="eyebrow">BİR KEŞİF · BİR HAYATTA KALMA HİKÂYESİ</div>
- <h1>KAYIP<br>ORMAN</h1>
- <p class="sub" id="menuText">Ormanın kalbindeki 10 kadim kristali topla. Gölgelerde dolaşan bekçilerden uzak dur ve çıkış kapısına ulaş.</p>
- <div class="features">
-  <div class="feature"><b>✦ Keşfet</b>Gizemli patikaları ve harabeleri bul.</div>
-  <div class="feature"><b>◈ Topla</b>10 ışık kristalini bir araya getir.</div>
-  <div class="feature"><b>☾ Hayatta kal</b>Bekçilerden kaç, sağlığını koru.</div>
-  <div class="feature"><b>⌖ Kaçış</b>Tüm kristallerle kadim kapıyı aç.</div>
- </div>
- <button id="startBtn">ORMANA GİR</button>
- <p id="menuNote">Mobil: sol joystick ile yürü, sağ tarafı sürükleyerek bak, KOŞ'a basılı tut. Bilgisayar: WASD + fare.</p>
-</div></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<div id="overlay"><div id="card" class="panel"><h1>DEMİRYOLU SİMÜLATÖRÜ</h1><p>Gebze–İzmit ana hattında makinist koltuğuna geçin. Treni kontrollü biçimde hızlandırın, sinyallere ve hız limitlerine uyun, istasyonda duruş yapın.</p><p id="help">W / S: çekiş artır-azalt · X: fren · Boşluk: korna · E: acil fren<br>Fare ile kabin görüşünü hafifçe çevirebilirsiniz. Kontroller ekrandan da kullanılabilir.</p><button id="start">SEFERE BAŞLA</button></div></div>
 <script type="module">
 import * as THREE from 'three';
-const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb9a1);scene.fog=new THREE.FogExp2(0x9bb9a1,.012);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9f2df,0x334b35,1.8));
-const sun=new THREE.DirectionalLight(0xffe5b5,2.2);sun.position.set(-24,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
-const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(190,190),mat(0x526f49));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const path=new THREE.Mesh(new THREE.PlaneGeometry(8,110),mat(0x786b4b));path.rotation.x=-Math.PI/2;path.position.set(0,.018,-20);scene.add(path);
-const path2=new THREE.Mesh(new THREE.PlaneGeometry(55,6),mat(0x786b4b));path2.rotation.x=-Math.PI/2;path2.position.set(-8,.02,-39);scene.add(path2);
-let seed=78213;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-const trunkMat=mat(0x59432e),leaf=[mat(0x1d5039),mat(0x286344),mat(0x36744a),mat(0x416e45)];
-function makeTree(x,z,s){const g=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.32*s,2.7*s,7),trunkMat);tr.position.y=1.35*s;tr.castShadow=true;g.add(tr);for(let k=0;k<3;k++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.5-k*.22)*s,2.15*s,7),leaf[Math.floor(rand()*leaf.length)]);crown.position.y=(2.2+k*.82)*s;crown.castShadow=true;g.add(crown)}g.position.set(x,0,z);scene.add(g)}
-for(let i=0;i<145;i++){let x=(rand()-.5)*112,z=(rand()-.5)*112;if(Math.hypot(x,z)<10|| (Math.abs(x)<5&&z<4&&z>-60))continue;makeTree(x,z,.7+rand()*.9)}
-const rockMat=mat(0x737b70);for(let i=0;i<65;i++){const x=(rand()-.5)*100,z=(rand()-.5)*100;if(Math.hypot(x,z)<8)continue;const s=.25+rand()*.75;const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);r.position.set(x,s*.55,z);r.rotation.set(rand(),rand(),rand());r.castShadow=true;scene.add(r)}
-// Ancient ruin and exit gate
-const ruin=new THREE.Group(),stone=mat(0x7d8975),dark=mat(0x293c31);
-for(const x of [-3.2,3.2]){const p=new THREE.Mesh(new THREE.BoxGeometry(.8,5,.9),stone);p.position.set(x,2.5,0);p.castShadow=true;ruin.add(p)}
-const lintel=new THREE.Mesh(new THREE.BoxGeometry(7.2,.9,1),stone);lintel.position.y=5;ruin.add(lintel);
-const portal=new THREE.Mesh(new THREE.PlaneGeometry(5.5,4.2),new THREE.MeshBasicMaterial({color:0x42e9bd,transparent:true,opacity:.18,side:THREE.DoubleSide}));portal.position.set(0,2.5,.05);ruin.add(portal);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.08,8,48),new THREE.MeshStandardMaterial({color:0x79ffce,emissive:0x16b989,emissiveIntensity:1.7}));ring.position.set(0,2.5,.12);ruin.add(ring);
-const portalLight=new THREE.PointLight(0x45ffca,2,15);portalLight.position.set(0,3,1);ruin.add(portalLight);ruin.position.set(0,0,-51);scene.add(ruin);
-// Small abandoned shrine
-const shrine=new THREE.Group();const plinth=new THREE.Mesh(new THREE.BoxGeometry(4,.8,3),stone);plinth.position.y=.4;shrine.add(plinth);const obelisk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.55,3.5,6),mat(0x879783));obelisk.position.y=2.45;obelisk.castShadow=true;shrine.add(obelisk);shrine.position.set(-13,0,-20);scene.add(shrine);
-const crystalGeo=new THREE.OctahedronGeometry(.62,0),crystalMat=new THREE.MeshStandardMaterial({color:0x8affdf,emissive:0x22c99c,emissiveIntensity:1.9,metalness:.2,roughness:.18});
-const crystals=[];for(let i=0;i<10;i++){let x,z;do{x=(rand()-.5)*78;z=(rand()-.5)*82-8}while(Math.hypot(x,z)<9||Math.hypot(x,z+51)<8);const g=new THREE.Group();const gem=new THREE.Mesh(crystalGeo,crystalMat);gem.castShadow=true;g.add(gem);const halo=new THREE.Mesh(new THREE.TorusGeometry(.78,.025,6,28),new THREE.MeshBasicMaterial({color:0x8affdf,transparent:true,opacity:.6}));halo.rotation.x=Math.PI/2;g.add(halo);g.position.set(x,.95,z);scene.add(g);const light=new THREE.PointLight(0x4cffc6,1.5,7);light.position.copy(g.position);scene.add(light);crystals.push({g,light,phase:rand()*6,active:true})}
-const enemyMat=mat(0x25372e,.6),eyeMat=new THREE.MeshStandardMaterial({color:0xff6b4e,emissive:0xb32212,emissiveIntensity:2});
-const enemies=[];for(let i=0;i<4;i++){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.52,.9,4,8),enemyMat);body.position.y=1.05;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.43,12,10),enemyMat);head.position.y=1.9;head.castShadow=true;g.add(head);for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),eyeMat);eye.position.set(side*.18,1.95,.36);g.add(eye)}const glow=new THREE.PointLight(0xff5035,.5,4);glow.position.y=1.7;g.add(glow);const a=rand()*Math.PI*2,r=18+rand()*25;g.position.set(Math.cos(a)*r,0,-12+Math.sin(a)*r);scene.add(g);enemies.push({g,home:g.position.clone(),phase:rand()*8,alert:false})}
-const player={x:0,z:6,yaw:0,pitch:0,health:100,stamina:100,damageTimer:0};const keys={};let playing=false,paused=false,won=false,score=0,joyX=0,joyY=0,running=false,lookId=null,lastX=0,lastY=0;
-const touch=('ontouchstart'in window)||navigator.maxTouchPoints>0;
-function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1800)}
-function updateBars(){$('healthFill').style.width=player.health+'%';$('healthText').textContent=Math.ceil(player.health)+'%';$('staminaFill').style.width=player.stamina+'%';$('staminaText').textContent=Math.ceil(player.stamina)+'%'}
-function showMenu(title,desc,button){$('menu').querySelector('h1').innerHTML=title;$('menuText').textContent=desc;$('startBtn').textContent=button;$('overlay').style.display='grid'}
-function start(){if(won){location.reload();return}playing=true;paused=false;$('overlay').style.display='none';if(!touch&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();toast('10 kristali bul ve kadim kapıya ulaş!')}
-$('startBtn').addEventListener('click',start);
-function pause(){if(!playing)return;paused=true;playing=false;document.exitPointerLock?.();showMenu('DURAKLATILDI','Orman seni bekliyor. Hazır olduğunda keşfe devam et.','DEVAM ET');$('startBtn').onclick=()=>{ $('startBtn').onclick=null;start() }}
-$('pauseBtn').addEventListener('click',pause);
-document.addEventListener('pointerlockchange',()=>{if(!touch&&playing&&document.pointerLockElement!==renderer.domElement)pause()});
-document.addEventListener('mousemove',e=>{if(!touch&&playing&&!paused&&document.pointerLockElement===renderer.domElement){player.yaw-=e.movementX*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0018,-1.05,1.05)}});
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&playing)pause()});addEventListener('keyup',e=>keys[e.code]=false);
-const joy=$('joy'),nub=$('nub');function stickMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max}joyX=dx/max;joyY=dy/max;nub.style.transform='translate('+dx+'px,'+dy+'px)'}
-joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stickMove(e)});joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))stickMove(e)});function resetJoy(){joyX=joyY=0;nub.style.transform='translate(0,0)'}joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
-$('run').addEventListener('pointerdown',e=>{e.preventDefault();running=true;$('run').setPointerCapture(e.pointerId)});$('run').addEventListener('pointerup',()=>running=false);$('run').addEventListener('pointercancel',()=>running=false);
-renderer.domElement.addEventListener('pointerdown',e=>{if(touch&&playing&&e.clientX>innerWidth*.38){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
-renderer.domElement.addEventListener('pointermove',e=>{if(touch&&lookId===e.pointerId){player.yaw-=(e.clientX-lastX)*.005;player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.004,-1.05,1.05);lastX=e.clientX;lastY=e.clientY}});
-function endLook(e){if(lookId===e.pointerId)lookId=null}renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
-const forward=new THREE.Vector3(),right=new THREE.Vector3(),clock=new THREE.Clock();
-function finish(win){won=true;playing=false;document.exitPointerLock?.();showMenu(win?'ORMAN KURTULDU':'YOLCULUK BİTTİ',win?'Bütün kristalleri topladın ve kadim kapıyı açtın. Cesur bir kaşifsin!':'Ormanın gölgeleri seni yakaladı. Bir kez daha denemeye ne dersin?','TEKRAR OYNA');$('startBtn').onclick=()=>location.reload()}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
-crystals.forEach(c=>{if(c.active){c.g.rotation.y+=dt*1.1;c.g.position.y=.95+Math.sin(t*2+c.phase)*.17;c.light.position.y=c.g.position.y}});
-ring.rotation.z=Math.sin(t*.8)*.12;portal.material.opacity=.12+Math.sin(t*2)*.08;
-if(playing&&!paused){
-const wantRun=running||keys.ShiftLeft||keys.ShiftRight,canRun=wantRun&&player.stamina>1;const speed=canRun?9.4:5.6;
-if(canRun)player.stamina=Math.max(0,player.stamina-27*dt);else player.stamina=Math.min(100,player.stamina+17*dt);
-const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joyY;
-const s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyX;const len=Math.hypot(f,s)||1;
-forward.set(-Math.sin(player.yaw),0,-Math.cos(player.yaw));right.set(Math.cos(player.yaw),0,-Math.sin(player.yaw));
-player.x+=(forward.x*f+right.x*s)/Math.max(1,len)*speed*dt;player.z+=(forward.z*f+right.z*s)/Math.max(1,len)*speed*dt;
-player.x=THREE.MathUtils.clamp(player.x,-53,53);player.z=THREE.MathUtils.clamp(player.z,-57,53);
-player.damageTimer=Math.max(0,player.damageTimer-dt);
-enemies.forEach(e=>{const dx=player.x-e.g.position.x,dz=player.z-e.g.position.z,d=Math.hypot(dx,dz);if(d<18)e.alert=true;if(d>28)e.alert=false;let vx=0,vz=0;if(e.alert&&d>.9){vx=dx/d;vz=dz/d}else{const a=t*.22+e.phase;vx=Math.cos(a)*.28;vz=Math.sin(a)*.28}const es=e.alert?2.35:0.45;e.g.position.x+=vx*es*dt;e.g.position.z+=vz*es*dt;e.g.rotation.y=Math.atan2(vx,vz);if(d<1.45&&player.damageTimer<=0){player.health=Math.max(0,player.health-17);player.damageTimer=1.1;toast('Bekçi saldırdı! Uzaklaş!');updateBars();if(player.health<=0)finish(false)}});
-crystals.forEach(c=>{if(c.active&&Math.hypot(player.x-c.g.position.x,player.z-c.g.position.z)<1.55){c.active=false;c.g.visible=false;c.light.visible=false;score++;$('crystalCount').textContent=score+' / 10';toast('Kristal bulundu! '+score+'/10');if(score===10)toast('Kapı açıldı! Güneydeki kadim kapıya git.')}});
-if(score===10&&Math.hypot(player.x,player.z+51)<4.4){finish(true)}
-updateBars();
-}
-camera.position.set(player.x,1.72,player.z);camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);renderer.render(scene,camera)}
-animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script>
-</body>
-</html>
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb3c0);scene.fog=new THREE.Fog(0x9eb3c0,180,1050);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1800);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x52604c,2.0));
+const sun=new THREE.DirectionalLight(0xffe0b0,2.6);sun.position.set(-100,180,-180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(1500,2600),mat(0x52634d));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.65,-1000);ground.receiveShadow=true;scene.add(ground);
+const ballast=new THREE.Mesh(new THREE.BoxGeometry(9,.28,2500),mat(0x62615c));ballast.position.set(0,-.35,-1200);scene.add(ballast);
+const railMat=mat(0x89949a,.28,.82), sleeperMat=mat(0x393b3a), steel=mat(0x27343b,.35,.75);
+for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.13,.18,2500),railMat);rail.position.set(x,-.12,-1200);rail.castShadow=true;scene.add(rail)}
+const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.45,.16,.25),sleeperMat,5000);
+const dummy=new THREE.Object3D();for(let i=0;i<5000;i++){dummy.position.set(0,-.23,2-i*.5);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix)}scene.add(sleepers);
+const green=mat(0x365342),darkGreen=mat(0x203c31),trunk=mat(0x544334),rockMat=mat(0x777d7c);
+for(let i=0;i<360;i++){const side=i%2?1:-1,z=-25-Math.random()*2250,x=side*(13+Math.random()*130),h=8+Math.random()*18;const t=new THREE.Mesh(new THREE.CylinderGeometry(.35,.65,h*.28,7),trunk);t.position.set(x,h*.14,z);scene.add(t);const crown=new THREE.Mesh(new THREE.ConeGeometry(3+Math.random()*3,h*.75,7),i%3?green:darkGreen);crown.position.set(x,h*.65,z);crown.castShadow=true;scene.add(crown)}
+for(let i=0;i<95;i++){const z=-Math.random()*2300-20,x=(Math.random()<.5?-1:1)*(7+Math.random()*10);const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.8,0),rockMat);rock.position.set(x,-.1,z);rock.scale.y=.55;scene.add(rock)}
+// Distant hills and overhead catenary masts
+for(let i=0;i<55;i++){const side=i%2?1:-1,z=-i*43-35,x=side*5.2;const mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.BoxGeometry(.13,7,.13),steel);pole.position.y=3.4;mast.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(4.7,.12,.12),steel);arm.position.set(-side*1.8,6.1,0);mast.add(arm);mast.position.set(x,0,z);scene.add(mast)}
+// Signal ahead, green aspect initially
+const signal=new THREE.Group();const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5,8),steel);post.position.y=2.5;signal.add(post);const board=new THREE.Mesh(new THREE.BoxGeometry(.8,1.2,.22),mat(0x171c20));board.position.set(0,4.4,0);signal.add(board);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),mat(0x17d66a,.2));lamp.position.set(0,4.55,.15);signal.add(lamp);signal.position.set(3.4,0,-900);scene.add(signal);
+// Station platform, canopy and signs
+const platform=new THREE.Mesh(new THREE.BoxGeometry(13,.55,170),mat(0x8b8981));platform.position.set(9,-.05,-2190);scene.add(platform);
+const edge=new THREE.Mesh(new THREE.BoxGeometry(13,.12,170),mat(0xd5c7a1));edge.position.set(9,.28,-2190);scene.add(edge);
+for(let z=-2120;z>-2260;z-=24){const p=new THREE.Mesh(new THREE.BoxGeometry(15,.16,.18),steel);p.position.set(9,4,z);scene.add(p);const a=new THREE.Mesh(new THREE.BoxGeometry(.15,7,.15),steel);a.position.set(3,0,z);scene.add(a);const b=a.clone();b.position.x=15;scene.add(b)}
+// Station building
+const building=new THREE.Mesh(new THREE.BoxGeometry(20,7,45),mat(0xb7b2a4));building.position.set(22,3.5,-2190);scene.add(building);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(23,.5,48),mat(0x46525b));roof.position.set(22,7.25,-2190);scene.add(roof);
+// Cab geometry follows camera
+const cab=new THREE.Group();camera.add(cab);scene.add(camera);
+const dash=new THREE.Mesh(new THREE.BoxGeometry(2.8,.48,1.1),mat(0x202a30,.45,.4));dash.position.set(0,-1.0,-1.25);cab.add(dash);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(2.8,.3,.3),mat(0x11191e));hood.position.set(0,-.68,-1.2);cab.add(hood);
+for(let x of [-1.2,1.2]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.12,2.4,.12),mat(0x182329));pillar.position.set(x,.05,-1.55);cab.add(pillar)}
+const panelFace=new THREE.Mesh(new THREE.BoxGeometry(2.35,.48,.08),mat(0x11191d));panelFace.position.set(0,-.84,-.68);cab.add(panelFace);
+for(let x of [-.78,-.26,.26,.78]){const dial=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.05,24),mat(0x101619,.4,.5));dial.rotation.x=Math.PI/2;dial.position.set(x,-.82,-.61);cab.add(dial)}
+camera.position.set(0,2.25,8);
+let speed=0,throttle=0,brake=0,position=0,direction=1,score=100,started=false,finished=false,viewYaw=0,viewPitch=0;
+const $=id=>document.getElementById(id),th=$('throttle'),br=$('brake');
+function setThrottle(v){throttle=Math.max(0,Math.min(100,v));th.value=throttle;$('throttleVal').textContent=throttle+'%'}
+function setBrake(v){brake=Math.max(0,Math.min(100,v));br.value=brake;$('brakeVal').textContent=brake+'%';if(brake>0)setThrottle(0)}
+th.addEventListener('input',()=>setThrottle(+th.value));br.addEventListener('input',()=>setBrake(+br.value));
+$('forward').onclick=()=>{direction=1;$('direction').textContent='İLERİ'};$('neutral').onclick=()=>{setThrottle(0);direction=0;$('direction').textContent='BOŞ'};
+$('emergency').onclick=()=>{setBrake(100);score=Math.max(0,score-2);$('message').textContent='ACİL FREN DEVREDE'};
+$('horn').onclick=()=>{try{const ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=220;g.gain.value=.08;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.1)}catch(e){}};
+$('start').onclick=()=>{$('overlay').style.display='none';started=true;};
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='w')setThrottle(throttle+5);if(e.key.toLowerCase()==='s')setThrottle(throttle-5);if(e.key.toLowerCase()==='x')setBrake(brake+10);if(e.key.toLowerCase()==='e')$('emergency').click();if(e.code==='Space')$('horn').click();if(e.key==='ArrowLeft')viewYaw=Math.min(.35,viewYaw+.04);if(e.key==='ArrowRight')viewYaw=Math.max(-.35,viewYaw-.04)});
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging)return;viewYaw=Math.max(-.45,Math.min(.45,viewYaw-(e.clientX-lastX)*.0015));viewPitch=Math.max(-.16,Math.min(.16,viewPitch-(e.clientY-lastY)*.001));lastX=e.clientX;lastY=e.clientY});
+const clock=new THREE.Clock();let elapsed=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!finished){elapsed+=dt;
+ const kmh=speed*3.6,grade=.004*Math.sin(position/180);
+ const traction=direction===1?(throttle/100)*.72:0;const braking=(brake/100)*1.65;
+ const resistance=.035+speed*.009;const acceleration=traction-braking-resistance-grade*9.81;
+ speed=Math.max(0,Math.min(42,speed+acceleration*dt));position+=speed*dt;
+ camera.position.set(0,2.25,8-position);camera.rotation.set(viewPitch,viewYaw,0);
+ const remain=900-position;const red=remain<0;lamp.material.color.setHex(red?0xf02e24:0x18dc70);$('signalLamp').style.background=red?'#f02e24':'#3bd27a';$('signalLamp').style.color=red?'#f02e24':'#3bd27a';$('signalText').textContent=red?'SİNYAL GEÇİLDİ':'SİNYAL: SERBEST';
+ const limit=position<650?120:position<1750?100:40;$('limitText').textContent='Hız limiti: '+limit+' km/sa';
+ if(kmh>limit+2){score=Math.max(0,score-dt*1.8);$('message').textContent='HIZ İHLALİ — hızınızı düşürün';}else if(red&&position>920){score=Math.max(0,score-dt*12);$('message').textContent='KIRMIZI SİNYAL İHLALİ';}
+ $('speed').textContent=Math.round(kmh);$('target').textContent=Math.round(throttle/100*120)+' km/sa';$('distance').textContent=(position/1000).toFixed(2)+' km';$('pressure').textContent=(5-brake*.035).toFixed(1)+' bar';$('power').textContent=Math.round(throttle/100*5600)+' kW';$('grade').textContent=(grade*100).toFixed(1)+'%';$('score').textContent=Math.round(score);
+ $('clock').textContent='08:'+String(42+Math.floor(elapsed/60)).padStart(2,'0');
+ if(position>2070&&speed<.7){finished=true;$('overlay').style.display='flex';$('card').innerHTML='<h1>SEFER TAMAMLANDI</h1><p>İzmit istasyonuna ulaştınız ve tren durdu.</p><p>Sefer puanı: '+Math.round(score)+'/100</p><button onclick="location.reload()">YENİ SEFER</button>'}
+ if(position>2200&&speed>1){score=Math.max(0,score-dt*4);$('message').textContent='İSTASYON SONUNU AŞIYORSUNUZ — FREN YAPIN'}
+ }
+ renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
