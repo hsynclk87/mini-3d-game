@@ -18,7 +18,13 @@ h1{font-size:16px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 7px}
 .card h2{font-size:28px;margin:0 0 10px}.card p{color:#b8cbd8;line-height:1.6}
 button{border:0;border-radius:12px;padding:13px 22px;background:#54e0b5;color:#06241c;font-weight:800;font-size:15px;cursor:pointer}
 button:hover{filter:brightness(1.08)}.small{font-size:12px!important;color:#7f9aaa!important;margin-top:16px}
-@media(max-width:600px){#help{font-size:11px;white-space:normal;width:calc(100% - 32px);text-align:center}.panel{top:10px;left:10px}}
+#mobileControls{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;touch-action:none}
+#stickBase{position:absolute;left:22px;bottom:34px;width:132px;height:132px;border-radius:50%;border:2px solid #ffffff55;background:#07111d66;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:40px;top:40px;width:48px;height:48px;border-radius:50%;background:#54e0b5cc;border:2px solid #d7fff3;box-shadow:0 4px 18px #0006}
+#lookHint{position:absolute;right:18px;bottom:48px;color:#ffffffb8;font-size:12px;text-shadow:0 2px 5px #000;pointer-events:none}
+#runBtn{position:absolute;right:24px;bottom:90px;width:66px;height:66px;border-radius:50%;padding:0;background:#f4c66dcc;color:#33230a;border:2px solid #fff8;pointer-events:auto;touch-action:none}
+@media(pointer:coarse),(max-width:700px){#mobileControls{display:block}#help{display:none}.panel{top:10px;left:10px;padding:10px 12px}.panel h1{font-size:13px}#score{font-size:12px}#crosshair{opacity:.35}}
+@media(max-width:600px){.card{padding:24px 20px}.card h2{font-size:24px}}
 </style>
 </head>
 <body>
@@ -27,7 +33,12 @@ button:hover{filter:brightness(1.08)}.small{font-size:12px!important;color:#7f9a
  <div id="crosshair"></div>
  <div id="help">W A S D: hareket · Fare: etrafa bak · Shift: koş · Kristalleri topla</div>
 </div>
-<div id="overlay"><div class="card"><h2>Keşfe hazır mısın?</h2><p>Parlayan 10 kristali bul ve topla. Ormanda dolaş, etrafına bak ve keşfet!</p><button id="start">Oyuna Başla</button><p class="small">Bilgisayarda en iyi deneyim · Fareyi serbest bırakmak için ESC</p></div></div>
+<div id="mobileControls">
+ <div id="stickBase"><div id="stick"></div></div>
+ <button id="runBtn" aria-label="Koş">KOŞ</button>
+ <div id="lookHint">Sağ tarafta sürükle: etrafa bak</div>
+</div>
+<div id="overlay"><div class="card"><h2>Keşfe hazır mısın?</h2><p>Parlayan 10 kristali bul ve topla. Ormanda dolaş, etrafına bak ve keşfet!</p><button id="start">Oyuna Başla</button><p class="small">Telefon: sol joystick ile yürü, sağ tarafta sürükleyerek etrafa bak. Bilgisayar: WASD + fare.</p></div></div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
@@ -55,15 +66,28 @@ const crystalGeo=new THREE.OctahedronGeometry(.62,0),crystalMat=new THREE.MeshSt
 const crystals=[];for(let i=0;i<10;i++){let x,z;do{x=(rand()-.5)*58;z=(rand()-.5)*58}while(Math.hypot(x,z)<7);const c=new THREE.Mesh(crystalGeo,crystalMat);c.position.set(x,.9,z);c.castShadow=true;scene.add(c);const glow=new THREE.PointLight(0x45ffd2,1.2,5);glow.position.copy(c.position);scene.add(glow);crystals.push({mesh:c,glow,phase:rand()*6})}
 const player={x:0,y:1.7,z:5,yaw:0,pitch:0};camera.position.set(player.x,player.y,player.z);
 let locked=false,score=0;const keys={};const overlay=document.querySelector('#overlay');const scoreEl=document.querySelector('#score');
-document.querySelector('#start').addEventListener('click',()=>renderer.domElement.requestPointerLock());
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;overlay.style.display=locked?'none':'grid'});
-document.addEventListener('mousemove',e=>{if(!locked)return;player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0018;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.15,1.15)});
+const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+document.querySelector('#start').addEventListener('click',()=>{if(isTouch){locked=true;overlay.style.display='none'}else renderer.domElement.requestPointerLock()});
+document.addEventListener('pointerlockchange',()=>{if(isTouch)return;locked=document.pointerLockElement===renderer.domElement;overlay.style.display=locked?'none':'grid'});
+document.addEventListener('mousemove',e=>{if(!locked||isTouch)return;player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0018;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.15,1.15)});
+let joyX=0,joyY=0,running=false,lookPointer=null,lastLookX=0,lastLookY=0;
+const stickBase=document.querySelector('#stickBase'),stick=document.querySelector('#stick'),runBtn=document.querySelector('#runBtn');
+function resetStick(){joyX=0;joyY=0;stick.style.transform='translate(0px,0px)'}
+stickBase.addEventListener('pointerdown',e=>{e.preventDefault();stickBase.setPointerCapture(e.pointerId);moveStick(e)});
+stickBase.addEventListener('pointermove',e=>{if(stickBase.hasPointerCapture(e.pointerId))moveStick(e)});
+stickBase.addEventListener('pointerup',resetStick);stickBase.addEventListener('pointercancel',resetStick);
+function moveStick(e){const r=stickBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=43,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}joyX=dx/max;joyY=dy/max;stick.style.transform='translate('+dx+'px,'+dy+'px)'}
+runBtn.addEventListener('pointerdown',e=>{e.preventDefault();running=true;runBtn.setPointerCapture(e.pointerId)});runBtn.addEventListener('pointerup',()=>running=false);runBtn.addEventListener('pointercancel',()=>running=false);
+renderer.domElement.addEventListener('pointerdown',e=>{if(!isTouch||!locked||e.clientX<innerWidth*.42)return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!isTouch||lookPointer!==e.pointerId)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;player.yaw-=dx*.005;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.004,-1.15,1.15)});
+function endLook(e){if(lookPointer===e.pointerId)lookPointer=null}
+renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);
 const clock=new THREE.Clock(),forward=new THREE.Vector3(),right=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
 for(const c of crystals){if(!c.mesh.visible)continue;c.mesh.rotation.y+=dt*1.25;c.mesh.rotation.x+=dt*.45;c.mesh.position.y=.9+Math.sin(t*2+c.phase)*.18;c.glow.position.y=c.mesh.position.y}
-if(locked){let speed=keys.ShiftLeft||keys.ShiftRight?10:6;forward.set(-Math.sin(player.yaw),0,-Math.cos(player.yaw));right.set(Math.cos(player.yaw),0,-Math.sin(player.yaw));if(keys.KeyW||keys.ArrowUp){player.x+=forward.x*speed*dt;player.z+=forward.z*speed*dt}if(keys.KeyS||keys.ArrowDown){player.x-=forward.x*speed*dt;player.z-=forward.z*speed*dt}if(keys.KeyA||keys.ArrowLeft){player.x-=right.x*speed*dt;player.z-=right.z*speed*dt}if(keys.KeyD||keys.ArrowRight){player.x+=right.x*speed*dt;player.z+=right.z*speed*dt}
+if(locked){let speed=(running||keys.ShiftLeft||keys.ShiftRight)?10:6;forward.set(-Math.sin(player.yaw),0,-Math.cos(player.yaw));right.set(Math.cos(player.yaw),0,-Math.sin(player.yaw));const moveForward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joyY;const moveSide=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyX;const moveLen=Math.hypot(moveForward,moveSide)||1;player.x+=(forward.x*moveForward+right.x*moveSide)/Math.max(1,moveLen)*speed*dt;player.z+=(forward.z*moveForward+right.z*moveSide)/Math.max(1,moveLen)*speed*dt
 player.x=THREE.MathUtils.clamp(player.x,-48,48);player.z=THREE.MathUtils.clamp(player.z,-48,48);
 for(const c of crystals){if(c.mesh.visible&&Math.hypot(player.x-c.mesh.position.x,player.z-c.mesh.position.z)<1.45){c.mesh.visible=false;c.glow.visible=false;score++;scoreEl.textContent='Kristaller: '+score+' / 10';if(score===10){overlay.style.display='grid';overlay.querySelector('h2').textContent='Harika! Hepsini buldun!';overlay.querySelector('p').textContent='10 kristalin tamamını topladın. İstersen tekrar keşfe çıkabilirsin.';overlay.querySelector('button').textContent='Tekrar Oyna';overlay.querySelector('button').onclick=()=>location.reload();document.exitPointerLock()}}}
 }
