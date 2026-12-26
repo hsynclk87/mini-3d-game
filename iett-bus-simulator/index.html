@@ -160,12 +160,18 @@ function buildVehicleLights(size){
   return {x:fallbackX,y:fallbackY,z:front?size.z/2:-size.z/2,w:size.x*.16,h:.30};
  }
  const frontFallbackY=size.y*.57, rearFallbackY=size.y*.68;
- const frontAnchors=frontOriginals.length
-  ? [getAnchor(frontOriginals,true,0,frontFallbackY)]
-  : [-1,1].map(side=>getAnchor([],true,side*size.x*.34,frontFallbackY));
- const rearAnchors=rearOriginals.length
-  ? [getAnchor(rearOriginals,false,0,rearFallbackY)]
-  : [-1,1].map(side=>getAnchor([],false,side*size.x*.37,rearFallbackY));
+ function anchorsBySide(meshes,front,fallbackY,fallbackX){
+  if(!meshes.length)return [-1,1].map(side=>getAnchor([],front,side*fallbackX,fallbackY));
+  const groups={left:[],right:[]};
+  meshes.forEach(m=>{
+   const center=new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
+   const local=busRoot.worldToLocal(center);
+   groups[local.x<0?'left':'right'].push(m);
+  });
+  return Object.values(groups).filter(g=>g.length).map(g=>getAnchor(g,front,0,fallbackY));
+ }
+ const frontAnchors=anchorsBySide(frontOriginals,true,frontFallbackY,size.x*.34);
+ const rearAnchors=anchorsBySide(rearOriginals,false,rearFallbackY,size.x*.37);
  const dark=makeLampMaterial(0x101820,0x03070b,.2);
  const xenon=makeLampMaterial(0xdceeff,0xd7edff,3.8);
  const drl=makeLampMaterial(0xf4fbff,0xd9efff,2.4);
