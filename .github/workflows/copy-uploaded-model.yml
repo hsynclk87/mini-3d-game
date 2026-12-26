@@ -1,0 +1,31 @@
+name: Copy uploaded GLB into Render site
+on:
+  push:
+    paths:
+      - ".github/workflows/copy-uploaded-model.yml"
+permissions:
+  contents: write
+jobs:
+  copy-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate and copy uploaded model
+        run: |
+          set -euo pipefail
+          test -f model.glb
+          test "$(stat -c%s model.glb)" -gt 1000000
+          head -c 4 model.glb | grep -q glTF
+          mkdir -p iett-bus-simulator/assets
+          cp model.glb iett-bus-simulator/assets/model.glb
+          test "$(stat -c%s iett-bus-simulator/assets/model.glb)" -eq "$(stat -c%s model.glb)"
+      - name: Commit model into static site
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add iett-bus-simulator/assets/model.glb
+          git commit -m "Add uploaded GLB model to empty terrain" || exit 0
+          git push
