@@ -137,7 +137,7 @@ let busRoot=null,driverRoot=null,driverHead=null,driverWheel=null,steeringWheelG
 const busDoors=[];
 let originalCamera=new THREE.Vector3(17,7.5,19);
 let idleTime=0;
-const drive={speed:0,rpm:650,throttle:0,brake:0,steer:0,lateral:0,wheels:[],audio:null,engineIdle:null,engineMoving:null,noise:null,noiseGain:null,lastBrake:0};
+const drive={speed:0,rpm:650,throttle:0,brake:0,steer:0,yawRate:0,roll:0,wheels:[],frontSteerPivots:[],wheelbase:7.6,audio:null,engineIdle:null,engineMoving:null,noise:null,noiseGain:null,lastBrake:0};
 const MAX_BUS_SPEED=22.2; // 80 km/sa
 function setPedal(name,value){drive[name]=value;document.getElementById(name==='throttle'?'gasPedal':'brakePedal').classList.toggle('pressed',value>.05);}
 function bindPedal(id,name){
@@ -179,7 +179,7 @@ function updateDrive(dt){
  const throttle=drive.throttle,brake=drive.brake;
  const steerInput=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0);
  drive.steer=THREE.MathUtils.damp(drive.steer,steerInput,4.2,dt);
- // Ağır şehir otobüsü ivmelenmesi, motor freni ve servis freni.
+ // Ağır otobüs ivmelenmesi, motor freni ve servis freni.
  if(throttle>0)drive.speed+=throttle*(1.15+1.05*(drive.rpm/2400))*dt;
  if(brake>0&&drive.speed>0)drive.speed=Math.max(0,drive.speed-(5.0+drive.speed*.13)*brake*dt);
  if(!throttle&&!brake&&drive.speed>0)drive.speed=Math.max(0,drive.speed-.16*dt);
@@ -187,18 +187,37 @@ function updateDrive(dt){
  if(drive.speed<.025)drive.speed=0;
  const targetRpm=650+throttle*1450+Math.min(drive.speed/MAX_BUS_SPEED,1)*350;
  drive.rpm=THREE.MathUtils.damp(drive.rpm,targetRpm,throttle?1.7:2.8,dt);
- const dz=drive.speed*dt;
- const dx=drive.steer*Math.min(drive.speed/7,1)*1.15*dt;
+
  if(busRoot){
+  // Kinematik bisiklet modeli: direksiyon ön aksı yönlendirir,
+  // aks mesafesi ve hız gövdenin gerçek yaw dönüşünü belirler.
+  const speedRatio=THREE.MathUtils.clamp(drive.speed/MAX_BUS_SPEED,0,1);
+  const maxRoadWheelAngle=THREE.MathUtils.lerp(.43,.25,speedRatio);
+  const roadWheelAngle=drive.steer*maxRoadWheelAngle;
+  drive.frontSteerPivots.forEach(p=>{p.rotation.y=-roadWheelAngle;});
+  const oldX=busRoot.position.x,oldZ=busRoot.position.z;
+  const oldYaw=busRoot.rotation.y;
+  drive.yawRate=drive.speed/drive.wheelbase*Math.tan(roadWheelAngle);
+  busRoot.rotation.y+=drive.yawRate*dt;
+  const midYaw=oldYaw+drive.yawRate*dt*.5;
+  const dz=drive.speed*Math.cos(midYaw)*dt;
+  const dx=drive.speed*Math.sin(midYaw)*dt;
+  busRoot.position.x+=dx;
   busRoot.position.z+=dz;
-  drive.lateral=THREE.MathUtils.clamp(drive.lateral+dx,-1.25,1.25);
-  busRoot.position.x=1.7+drive.lateral;
-  busRoot.rotation.y=THREE.MathUtils.damp(busRoot.rotation.y,-drive.steer*.055,3.0,dt);
-  camera.position.z+=dz;controls.target.z+=dz;
-  camera.position.x+=dx;controls.target.x+=dx;
+
+  // Kamera yalnızca aracın dünya konumunu izler; direksiyonla dönmez.
+  const followX=busRoot.position.x-oldX,followZ=busRoot.position.z-oldZ;
+  camera.position.x+=followX;camera.position.z+=followZ;
+  controls.target.x+=followX;controls.target.z+=followZ;
+
+  // Virajda ağır gövdenin küçük ve gecikmeli yana yatması.
+  const lateralAccel=drive.speed*drive.yawRate;
+  const targetRoll=THREE.MathUtils.clamp(-lateralAccel/9.81*.055,-.045,.045);
+  drive.roll=THREE.MathUtils.damp(drive.roll,targetRoll,2.4,dt);
+  busRoot.rotation.z=drive.roll;
  }
  drive.wheels.forEach(w=>{
-  // Local X is the wheel axle; rotation is proportional to road speed.
+  // Tekerlek yuvarlanması direksiyon pivotundan bağımsızdır.
   w.rotation.x+=(-drive.speed/0.48)*dt;
  });
  if(drive.audio&&drive.audio.state==='suspended')drive.audio.resume().catch(()=>{});
@@ -206,7 +225,6 @@ function updateDrive(dt){
   const movingMix=THREE.MathUtils.clamp((drive.speed-0.8)/5.5,0,1);
   drive.engineIdle.volume=.62*(1-movingMix*.48);
   drive.engineMoving.volume=.58*movingMix;
-  // Kayıt hızı motor devriyle hafifçe yükselir; sesin doğal karakteri korunur.
   drive.engineIdle.playbackRate=THREE.MathUtils.clamp(.94+drive.rpm/6500,.94,1.28);
   drive.engineMoving.playbackRate=THREE.MathUtils.clamp(.96+drive.speed/95,.96,1.20);
   if(movingMix>.04&&drive.engineMoving.paused)drive.engineMoving.play().catch(err=>console.warn('Otobüs sürüş sesi yüklenemedi:',err));
@@ -454,18 +472,36 @@ async function loadBus(){
   busRoot.scale.x=-1;
   scene.add(busRoot);
   buildVehicleLights(size);
-  // Modeldeki gerçek tekerlek düğümlerini bul; aynı tekerleğin alt parçalarını
-  // ayrı ayrı döndürmemek için yalnızca adında wheel/tyre/tire geçen üst düğümleri al.
+  // Gerçek tekerlek düğümlerini bul ve ön aks tekerleklerini
+  // kendi merkezlerinde dönebilen direksiyon pivotlarına bağla.
   const wheelCandidates=[];
+  busRoot.updateMatrixWorld(true);
   busRoot.traverse(o=>{
    const n=(o.name||'').toLowerCase();
    if(/wheel|tyre|tire|teker/.test(n)&&o!==busRoot){
     const parentHasWheel=o.parent&&/wheel|tyre|tire|teker/i.test(o.parent.name||'');
-    if(!parentHasWheel)wheelCandidates.push(o);
+    if(!parentHasWheel){
+     const box=new THREE.Box3().setFromObject(o);
+     const center=busRoot.worldToLocal(box.getCenter(new THREE.Vector3()).clone());
+     if(center.y<size.y*.48)wheelCandidates.push({node:o,center,box});
+    }
    }
   });
-  drive.wheels=wheelCandidates;
-  console.info('Detected bus wheel nodes:',wheelCandidates.map(w=>w.name));
+  drive.wheels=wheelCandidates.map(v=>v.node);
+  const frontZ=wheelCandidates.length?Math.max(...wheelCandidates.map(v=>v.center.z)):0;
+  const frontCandidates=wheelCandidates.filter(v=>v.center.z>frontZ-Math.max(.85,size.z*.14));
+  drive.frontSteerPivots=[];
+  frontCandidates.forEach(v=>{
+   const pivot=new THREE.Group();
+   pivot.name='front_steering_pivot_'+v.node.name;
+   pivot.position.copy(v.center);
+   busRoot.add(pivot);
+   busRoot.updateMatrixWorld(true);
+   pivot.attach(v.node);
+   drive.frontSteerPivots.push(pivot);
+  });
+  drive.wheelbase=THREE.MathUtils.clamp(size.z*.62,6.6,8.4);
+  console.info('Bus wheel nodes:',drive.wheels.map(w=>w.name),'front steering pivots:',drive.frontSteerPivots.length);
   // Uzun, düz test yolu: iki şerit, kesik şerit çizgileri ve emniyet çizgileri.
   const roadLength=20000,roadStart=-500,roadCenter=roadStart+roadLength/2;
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(20000,roadLength+2000),new THREE.MeshStandardMaterial({color:0x26302d,roughness:1}));
@@ -518,7 +554,7 @@ async function loadBus(){
 }
 loadBus();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);idleTime+=dt;updateDrive(dt);animateDoors(dt);if(steeringWheelGroup)steeringWheelGroup.rotation.z=Math.sin(idleTime*.22)*.012;controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);idleTime+=dt;updateDrive(dt);animateDoors(dt);if(steeringWheelGroup)steeringWheelGroup.rotation.z=-drive.steer*.68;controls.update();renderer.render(scene,camera);}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
