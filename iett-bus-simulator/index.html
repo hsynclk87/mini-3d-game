@@ -379,16 +379,47 @@ function animateDoors(dt){
 }
 
 let originalTarget=new THREE.Vector3(0,1.5,0);
+let busViewSize=new THREE.Vector3(2.6,3.2,12.4);
 function setView(view){
  if(!busRoot)return;
- const p={
-  front:[0,4,22],frontleft:[17,7.5,19],side:[-23,5,0],rear:[0,4,-22],top:[0,25,1]
- }[view];
- camera.position.set(...p);controls.target.copy(originalTarget);controls.update();
+ const s=busViewSize;
+ const center=new THREE.Vector3(busRoot.position.x,s.y*.46,busRoot.position.z);
+ const length=Math.max(s.z,s.x*1.55);
+ const height=s.y;
+ const portrait=innerHeight>innerWidth;
+ const sideDist=length*(portrait?2.35:1.85);
+ let offset,target=center.clone();
+ switch(view){
+  case 'front':
+   offset=new THREE.Vector3(0,height*.42,length*1.9);break;
+  case 'frontleft':
+   offset=new THREE.Vector3(length*1.12,height*.62,length*1.28);break;
+  case 'side':
+   // Kapı tarafını göstermek için otobüsün sağ yanına bak.
+   offset=new THREE.Vector3(-sideDist,height*.42,0);break;
+  case 'rear':
+   offset=new THREE.Vector3(0,height*.42,-length*1.9);break;
+  case 'top':
+   offset=new THREE.Vector3(0,length*(portrait?2.45:1.95),.12);break;
+  case 'cockpit':
+   target.set(busRoot.position.x-.56,1.72,busRoot.position.z+6.6);
+   camera.position.set(busRoot.position.x-.56,1.78,busRoot.position.z+4.25);
+   controls.target.copy(target);
+   camera.lookAt(target);
+   controls.update();
+   document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+   return;
+  default:
+   offset=new THREE.Vector3(length*1.12,height*.62,length*1.28);
+ }
+ camera.position.copy(center).add(offset);
+ controls.target.copy(target);
+ camera.lookAt(target);
+ controls.update();
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
-document.getElementById('reset').addEventListener('click',()=>{camera.position.copy(originalCamera);controls.target.copy(originalTarget);controls.update();});
+document.getElementById('reset').addEventListener('click',()=>setView('frontleft'));
 
 async function loadBus(){
  try{
@@ -410,6 +441,7 @@ async function loadBus(){
   });
   const bounds=new THREE.Box3().setFromObject(busRoot);
   const size=bounds.getSize(new THREE.Vector3());
+  busViewSize.copy(size);
   const center=bounds.getCenter(new THREE.Vector3());
   busRoot.position.x-=center.x;busRoot.position.z-=center.z;busRoot.position.y-=bounds.min.y;
   // Yolcu kapılarını Türkiye'deki sağ kapı tarafına al; otobüsün ön-arka yönü değişmez.
