@@ -143,7 +143,38 @@ function buildBusDoors(gltf){
    o.material=Array.isArray(o.material)?clones:clones[0];
    doorMaterials.push(...clones);
   }));
-  const d={index,nodes,rest:nodes.map(n=>({position:n.position.clone(),rotation:n.rotation.clone()})),doorMaterials,current:0,target:0};
+  // Kapı açıklığına, kapı kapalıyken görünmeyen iki basamak ekle.
+  const doorBounds=new THREE.Box3();
+  nodes.forEach(n=>doorBounds.union(new THREE.Box3().setFromObject(n)));
+  const doorCenter=busRoot.worldToLocal(doorBounds.getCenter(new THREE.Vector3()).clone());
+  const doorMin=busRoot.worldToLocal(new THREE.Vector3(
+   doorBounds.min.x,doorBounds.min.y,doorBounds.min.z
+  ));
+  const doorSize=doorBounds.getSize(new THREE.Vector3());
+  const inward=doorCenter.x<0?1:-1;
+  const stepWidth=THREE.MathUtils.clamp(doorSize.z*.82,.62,1.05);
+  const stepGroup=new THREE.Group();
+  stepGroup.name='door_steps_'+index;
+  const stepMat=new THREE.MeshStandardMaterial({
+   color:0x858b90,roughness:.82,metalness:.12,
+   transparent:true,opacity:0,depthWrite:false
+  });
+  const stepCount=2;
+  for(let s=0;s<stepCount;s++){
+   const tread=new THREE.Mesh(
+    new THREE.BoxGeometry(.38,.105,stepWidth-s*.05),
+    stepMat.clone()
+   );
+   tread.position.set(
+    doorCenter.x+inward*(.10+s*.27),
+    doorMin.y-.07-s*.16,
+    doorCenter.z
+   );
+   tread.castShadow=true;tread.receiveShadow=true;
+   stepGroup.add(tread);
+  }
+  busRoot.add(stepGroup);
+  const d={index,nodes,rest:nodes.map(n=>({position:n.position.clone(),rotation:n.rotation.clone()})),doorMaterials,stepGroup,current:0,target:0};
   busDoors.push(d);
   if(!nodes.length)console.warn('Native bus door nodes missing:',nodeNames);
  });
@@ -170,6 +201,11 @@ function animateDoors(dt){
   // otobüsün gerçek iç mekânı (koltuklar, zemin ve tutamaklar) görünür.
   const doorOpacity=1-d.current;
   d.doorMaterials.forEach(m=>{m.opacity=doorOpacity;m.needsUpdate=true;});
+  // Basamaklar kapı açılırken yumuşakça belirir, kapanırken kaybolur.
+  d.stepGroup.children.forEach(step=>{
+   step.material.opacity=d.current;
+   step.material.needsUpdate=true;
+  });
   d.nodes.forEach((node,i)=>{
    const rest=d.rest[i];
    node.position.copy(rest.position);
