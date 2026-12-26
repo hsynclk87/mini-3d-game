@@ -18,11 +18,11 @@
 input[type=range]{width:100%;accent-color:#e0ad55;touch-action:none}#throttle,#brake{height:105px;writing-mode:vertical-lr;direction:rtl}
 button{pointer-events:auto;background:#263a43;color:#f4f7f8;border:1px solid #60727a;border-radius:6px;padding:8px 10px;font-weight:700;font-size:11px;cursor:pointer}button:active,button.active{background:#a36d2d;border-color:#e5bd78}button.red{background:#662f2a}
 #controls{position:absolute;left:50%;bottom:105px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto;padding:6px;white-space:nowrap}#controls button{font-size:10px}
-#steerPad{position:absolute;left:50%;bottom:175px;transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto}#steerPad button{width:62px;height:48px;font-size:20px;background:#172a34dd;border-radius:12px}#systems{position:absolute;right:12px;top:145px;padding:8px 10px;font-size:10px;line-height:1.8;color:#c5d3d8}#systems b{color:#f0c46d}#doorState{color:#91d9b3}#dashScreen{position:absolute;left:50%;bottom:68px;transform:translateX(-50%);font:10px monospace;color:#8ce4c1;letter-spacing:1px;text-shadow:0 0 7px #43ffbd;pointer-events:none}
+#cameraModes{position:absolute;top:125px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px;pointer-events:auto;z-index:2}#cameraModes button{font-size:9px;padding:7px 9px}#steerPad{position:absolute;left:50%;bottom:175px;transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto}#steerPad button{width:62px;height:48px;font-size:20px;background:#172a34dd;border-radius:12px}#systems{position:absolute;right:12px;top:145px;padding:8px 10px;font-size:10px;line-height:1.8;color:#c5d3d8}#systems b{color:#f0c46d}#doorState{color:#91d9b3}#dashScreen{position:absolute;left:50%;bottom:68px;transform:translateX(-50%);font:10px monospace;color:#8ce4c1;letter-spacing:1px;text-shadow:0 0 7px #43ffbd;pointer-events:none}
 #help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:680px;width:calc(100% - 32px);padding:28px;text-align:center;pointer-events:auto}
 #help h1{font-size:clamp(28px,5vw,46px);margin:0 0 8px;letter-spacing:1px}#help p{color:#c3d0d5;line-height:1.55;font-size:14px}#help .muted{font-size:11px;color:#9eafb7}#start{padding:13px 28px;background:#a36d2d;border-color:#e5bd78;font-size:14px}
 #mini{position:absolute;top:82px;right:12px;padding:8px 10px;font-size:10px;color:#c0d0d6}
-@media(max-width:700px){#steerPad{bottom:165px}#systems{top:128px;right:5px;font-size:8px;padding:5px}#dashScreen{bottom:66px;font-size:8px}#route div{font-size:14px}#route,#status{padding:8px 10px}#message{top:72px;font-size:10px}#left,#right{width:62px;padding:6px 4px;top:48%}#throttle,#brake{height:82px}#controls{bottom:100px;gap:3px}#controls button{font-size:9px;padding:7px 6px}#dash{bottom:8px;width:calc(100% - 145px);left:50%;padding:7px;gap:4px}.metric b{font-size:17px}#speed{font-size:25px}#mini{display:none}}
+@media(max-width:700px){#cameraModes{top:116px;gap:2px}#cameraModes button{font-size:8px;padding:6px 6px}#steerPad{bottom:165px}#systems{top:128px;right:5px;font-size:8px;padding:5px}#dashScreen{bottom:66px;font-size:8px}#route div{font-size:14px}#route,#status{padding:8px 10px}#message{top:72px;font-size:10px}#left,#right{width:62px;padding:6px 4px;top:48%}#throttle,#brake{height:82px}#controls{bottom:100px;gap:3px}#controls button{font-size:9px;padding:7px 6px}#dash{bottom:8px;width:calc(100% - 145px);left:50%;padding:7px;gap:4px}.metric b{font-size:17px}#speed{font-size:25px}#mini{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -33,6 +33,7 @@ button{pointer-events:auto;background:#263a43;color:#f4f7f8;border:1px solid #60
  <div id="mini" class="glass">HIZ LİMİTİ <b id="limit">50</b> km/sa<br>SONRAKİ DURAK <b id="nextStop">Terminal</b></div>
  <div id="left" class="glass"><label>GAZ</label><b id="thVal">0%</b><input id="throttle" type="range" min="0" max="100" value="0"><button id="ignition">KONTAK</button></div>
  <div id="right" class="glass"><label>FREN</label><b id="brVal">0%</b><input id="brake" type="range" min="0" max="100" value="0"><button id="hazard" class="red">DÖRTLÜ</button></div>
+ <div id="cameraModes" class="glass"><button data-cam="cockpit" class="active">KOKPİT</button><button data-cam="chase">TAKİP</button><button data-cam="front">ÖN</button><button data-cam="side">YAN</button><button data-cam="rear">ARKA</button></div>
  <div id="controls" class="glass"><button id="door">KAPILAR</button><button id="gearD" class="active">D</button><button id="gearN">N</button><button id="gearR">R</button><button id="retarder">RETARDER 0</button><button id="horn">KORNA</button></div>
  <div id="systems" class="glass">ABS <b id="absState">HAZIR</b><br>FREN <b id="brakeState">SERBEST</b><br>KAPILAR <b id="doorState">KAPALI</b></div>
  <div id="steerPad"><button id="steerL">◀</button><button id="steerR">▶</button></div><div id="dashScreen">HAT 500T · SEFER SİSTEMİ AKTİF</div>
@@ -75,6 +76,19 @@ const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(2.15,1.25,.08),glass);rearG
 for(const side of [-1,1]){const pane=new THREE.Mesh(new THREE.BoxGeometry(.05,1.05,9.3),glass);pane.position.set(side*1.245,2.72,-.1);bus.add(pane);for(let z=-4.5;z<5;z+=2.2){const frame=new THREE.Mesh(new THREE.BoxGeometry(.09,1.3,.09),dark);frame.position.set(side*1.27,2.7,z);bus.add(frame)}}
 const busWheels=[];for(const x of [-.9,.9])for(const z of [-4.3,4.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.34,20),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.22,.67,z);bus.add(wheel);busWheels.push(wheel)}
 // Two-leaf pneumatic passenger door on the curb side
+// Functional exterior lighting: low/high beams, tail lamps, brake lamps and indicators.
+const headLampMat=new THREE.MeshStandardMaterial({color:0xfff0c7,emissive:0xffd987,emissiveIntensity:2});
+const tailLampMat=new THREE.MeshStandardMaterial({color:0x5c1110,emissive:0x8e0905,emissiveIntensity:.3});
+const brakeLampMat=new THREE.MeshStandardMaterial({color:0xff2118,emissive:0xff0900,emissiveIntensity:0});
+const indicatorMat=new THREE.MeshStandardMaterial({color:0x6a3b08,emissive:0xff8a00,emissiveIntensity:0});
+const headLamps=[],tailLamps=[],brakeLamps=[],indicators=[];
+for(const x of [-.82,.82]){
+ const hl=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.08),headLampMat);hl.position.set(x,1.8,-5.98);bus.add(hl);headLamps.push(hl);
+ const tl=new THREE.Mesh(new THREE.BoxGeometry(.28,.5,.08),tailLampMat);tl.position.set(x,1.65,5.98);bus.add(tl);tailLamps.push(tl);
+ const bl=new THREE.Mesh(new THREE.BoxGeometry(.22,.25,.09),brakeLampMat);bl.position.set(x,1.25,6.0);bus.add(bl);brakeLamps.push(bl);
+ const il=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.09),indicatorMat);il.position.set(x*1.35,1.78,-6.0);bus.add(il);indicators.push(il);
+}
+const headBeam=new THREE.SpotLight(0xffe6b3,0,45,Math.PI/7,.45,1.4);headBeam.position.set(0,2,-5.8);headBeam.target.position.set(0,0,-28);bus.add(headBeam);bus.add(headBeam.target);
 const doorPivot=new THREE.Group();doorPivot.position.set(1.275,1.65,3.55);bus.add(doorPivot);const doorMat=mat(0x17496c,.4,.18);const doorA=new THREE.Mesh(new THREE.BoxGeometry(.055,1.9,0.68),doorMat);doorA.position.set(0,0,-.34);doorPivot.add(doorA);const doorB=new THREE.Mesh(new THREE.BoxGeometry(.055,1.9,0.68),doorMat);doorB.position.set(0,0,.34);doorPivot.add(doorB);for(const z of [-.34,.34]){const pane=new THREE.Mesh(new THREE.BoxGeometry(.025,1.0,.52),glass);pane.position.set(.04,.28,z);doorPivot.add(pane)}const doorGlow=new THREE.Mesh(new THREE.BoxGeometry(.06,.08,1.2),yellow);doorGlow.position.set(.04,-.82,0);doorPivot.add(doorGlow);
 // Cockpit: windshield pillars, dashboard, steering wheel, seats and mirrors
 const cab=new THREE.Group();camera.add(cab);scene.add(camera);camera.position.set(0,2.45,0);
@@ -104,7 +118,9 @@ for(const x of [-.9,-.35,.2,.75]){const gauge=new THREE.Mesh(new THREE.CylinderG
   gaugeTexture.needsUpdate=true;
  }
 
-const mirrorL=new THREE.Mesh(new THREE.BoxGeometry(.22,.38,.08),dark);mirrorL.position.set(-1.3,.55,-1.6);cab.add(mirrorL);const mirrorR=mirrorL.clone();mirrorR.position.x=1.3;cab.add(mirrorR);
+const mirrorL=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.09),mat(0x26343a,.25,.45));mirrorL.position.set(-1.3,.55,-1.6);cab.add(mirrorL);const mirrorR=mirrorL.clone();mirrorR.position.x=1.3;cab.add(mirrorR);
+const mirrorGlassMat=new THREE.MeshBasicMaterial({color:0x243b48});
+for(const x of [-1.3,1.3]){const face=new THREE.Mesh(new THREE.PlaneGeometry(.23,.34),mirrorGlassMat);face.position.set(x,.55,-1.548);cab.add(face)}
 // Seats and handrails visible in passenger compartment behind driver
 for(let i=0;i<4;i++){const seat=new THREE.Mesh(new THREE.BoxGeometry(.55,.85,.55),mat(0x244d62));seat.position.set(i%2?-.72:.72,-.05,-3.3-Math.floor(i/2)*1.25);cab.add(seat)}
 const handrailMat=mat(0xb8a66e,.35,.65);for(let x of [-.9,.9]){const rail=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.8,8),handrailMat);rail.position.set(x,.2,-3.1);cab.add(rail)}
@@ -138,17 +154,43 @@ $('hazard').onclick=()=>{hazards=!hazards;$('hazard').classList.toggle('active',
 $('horn').onclick=()=>beep(420,.22);
 let audio=null;function beep(freq,duration){try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type='sawtooth';g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch(e){}}
 $('start').onclick=()=>{$('help').style.display='none';started=true;engine=true;$('ignition').textContent='MOTOR AÇIK';$('ignition').classList.add('active');setGear('D');msg('Motor çalıştı. Freni bırakıp gaz vererek hareket edin. İlk durak: Sanayi Sitesi');beep(160,.35)};
-const keys={};$('steerL').onpointerdown=()=>keys.a=true;$('steerL').onpointerup=$('steerL').onpointerleave=()=>keys.a=false;$('steerR').onpointerdown=()=>keys.d=true;$('steerR').onpointerup=$('steerR').onpointerleave=()=>keys.d=false;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key==='1')setGear('D');if(e.key==='2')setGear('N');if(e.key==='3')setGear('R');if(e.key.toLowerCase()==='e')$('door').click();if(e.code==='Space')$('horn').click()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging)return;viewYaw=Math.max(-.55,Math.min(.55,viewYaw-(e.clientX-lastX)*.0015));viewPitch=Math.max(-.18,Math.min(.18,viewPitch-(e.clientY-lastY)*.001));lastX=e.clientX;lastY=e.clientY});
+const keys={};$('steerL').onpointerdown=()=>keys.a=true;$('steerL').onpointerup=$('steerL').onpointerleave=()=>keys.a=false;$('steerR').onpointerdown=()=>keys.d=true;$('steerR').onpointerup=$('steerR').onpointerleave=()=>keys.d=false;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='c'){const modes=['cockpit','chase','front','side','rear'];setCameraMode(modes[(modes.indexOf(cameraMode)+1)%modes.length])}if(e.key.toLowerCase()==='q')turnSignal=turnSignal===-1?0:-1;if(e.key.toLowerCase()==='r')turnSignal=turnSignal===1?0:1;if(e.key==='1')setGear('D');if(e.key==='2')setGear('N');if(e.key==='3')setGear('R');if(e.key.toLowerCase()==='e')$('door').click();if(e.code==='Space')$('horn').click()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let cameraMode='cockpit';let dragging=false,lastX=0,lastY=0;
+function setCameraMode(mode){
+ cameraMode=mode;viewYaw=0;viewPitch=0;
+ document.querySelectorAll('#cameraModes button').forEach(b=>b.classList.toggle('active',b.dataset.cam===mode));
+ msg(({cockpit:'Sürücü kokpiti',chase:'Dış takip kamerası',front:'Ön dış kamera',side:'Yan kamera',rear:'Arka takip kamerası'})[mode]+' seçildi');
+}
+document.querySelectorAll('#cameraModes button').forEach(b=>b.addEventListener('click',()=>setCameraMode(b.dataset.cam)));
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging)return;viewYaw=Math.max(-.55,Math.min(.55,viewYaw-(e.clientX-lastX)*.0015));viewPitch=Math.max(-.18,Math.min(.18,viewPitch-(e.clientY-lastY)*.001));lastX=e.clientX;lastY=e.clientY});
 const clock=new THREE.Clock();let seconds=0;let gaugeRefresh=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);seconds+=dt;
  if(started&&engine){if(keys.w)setThrottle(throttle+55*dt);if(keys.s)setThrottle(throttle-65*dt);if(keys.x)setBrake(Math.min(100,brake+90*dt));else if(brake>0&&brake<100)setBrake(Math.max(0,brake-35*dt));if(keys.a)steer=Math.min(1,steer+2.4*dt);else if(keys.d)steer=Math.max(-1,steer-2.4*dt);else steer*=Math.max(0,1-2.8*dt);
- const oldSpeed=speed;const direction=gear==='D'?1:gear==='R'?-1:0;const engineTorque=engine&&direction!==0&&air>1.8?(throttle/100)*2.1*(1-Math.min(.55,Math.abs(speed)/36)):0;const brakeEfficiency=Math.min(1,air/4.5);const serviceBrake=(brake/100)*4.4*brakeEfficiency;const retarderForce=retarder*.32*Math.min(1,speed/4);const rolling=.045+speed*.018;const massFactor=1+passengers*.0025;const accel=(engineTorque*direction-serviceBrake*Math.sign(speed||1)-retarderForce*Math.sign(speed||1)-rolling*Math.sign(speed||1))/massFactor;
+ // Turn signals: Q left, E is reserved for doors; C cycles camera.
+
+ const oldSpeed=speed;const direction=gear==='D'?1:gear==='R'?-1:0;const engineTorque=engine&&direction!==0&&air>1.8?(throttle/100)*2.1*(1-Math.min(.55,Math.abs(speed)/36)):0;const brakeEfficiency=Math.min(1,air/4.5);const serviceBrake=(brake/100)*4.4*brakeEfficiency;const retarderForce=retarder*.32*Math.min(1,Math.abs(speed)/4);const rolling=.045+Math.abs(speed)*.018;const massFactor=1+passengers*.0025;const accel=(engineTorque*direction-serviceBrake*Math.sign(speed||1)-retarderForce*Math.sign(speed||1)-rolling*Math.sign(speed||1))/massFactor;
  speed=Math.max(-4.5,Math.min(29,speed+accel*dt));if(Math.abs(speed)<.035&&brake>10)speed=0;
  const steerAngle=steer*.48;heading+=Math.tan(steerAngle)*speed/6.1*dt;dist=Math.max(0,dist+speed*dt);
  bus.position.set(Math.sin(heading)*dist*.08,0,-dist);bus.rotation.y=heading;
- camera.position.set(bus.position.x+Math.sin(heading)*.5,2.45,-dist+1.1);camera.rotation.set(viewPitch,heading+viewYaw,0);
+ if(cameraMode==='cockpit'){
+ camera.position.set(bus.position.x+Math.sin(heading)*.5,2.45,-dist+1.1);
+ camera.rotation.set(viewPitch,heading+viewYaw,0);
+ }else{
+  const forward=new THREE.Vector3(Math.sin(heading),0,-Math.cos(heading));
+  const right=new THREE.Vector3(Math.cos(heading),0,Math.sin(heading));
+  let pos=new THREE.Vector3(bus.position.x,0,bus.position.z),target=pos.clone();
+  if(cameraMode==='chase'){pos.addScaledVector(forward,-15).add(new THREE.Vector3(0,6,0));target.add(new THREE.Vector3(0,2,0));}
+  else if(cameraMode==='front'){pos.addScaledVector(forward,15).add(new THREE.Vector3(0,3.2,0));target.add(new THREE.Vector3(0,2,0));}
+  else if(cameraMode==='side'){pos.addScaledVector(right,13).add(new THREE.Vector3(0,3.5,0));target.add(new THREE.Vector3(0,1.8,0));}
+  else {pos.addScaledVector(forward,-9).add(new THREE.Vector3(0,3.5,0));target.addScaledVector(forward,18).add(new THREE.Vector3(0,2,0));}
+  camera.position.copy(pos);camera.lookAt(target);
+ }
  wheelGroup.rotation.z=-steer*.62;for(const w of busWheels)w.rotation.x-=speed*dt/.57;
+ // Brake lights, turn indicators and headlamps follow driver inputs.
+ const lampBlink=Math.sin(seconds*6)>0;
+ brakeLamps.forEach(l=>l.material.emissiveIntensity=brake>3?3.2:0);
+ indicators.forEach(l=>l.material.emissiveIntensity=(hazards||turnSignal!==0)&&lampBlink?2.5:0);
+ headBeam.intensity=engine?1.8:0;
  // Side traffic flows toward the bus; keep it in its own lanes.
  for(const c of traffic){c.z+=c.speed*dt;if(c.z>camera.position.z+35)c.z=-1350-Math.random()*180;c.mesh.position.z=c.z;c.mesh.position.x=c.side*(3.1+Math.sin(seconds*.3+c.z)*.18)}
  const kmh=Math.abs(speed)*3.6;air=Math.min(8.2,air+(engine?dt*.105:0)-(brake>5?dt*.032:0));if(air<2.8){score=Math.max(0,score-dt*2);msg('UYARI: Havalı fren basıncı düşük!');}brakeTemp=Math.min(220,Math.max(24,brakeTemp+brake*dt*.035-(brakeTemp-24)*dt*.006));$('air').textContent='HAVA: '+air.toFixed(1)+' BAR';$('brakeState').textContent=brake>5?'BASILI':'SERBEST';$('absState').textContent=air>3?'HAZIR':'DÜŞÜK';$('doorState').textContent=doors?'AÇIK':'KAPALI';
