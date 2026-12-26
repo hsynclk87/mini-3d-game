@@ -17,6 +17,12 @@ canvas{display:block;width:100%;height:100%}
 #views{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;padding:7px;pointer-events:auto;max-width:calc(100vw - 24px);overflow:auto}
 button{border:1px solid #536675;background:#1b2b36;color:#eaf1f5;border-radius:7px;padding:9px 12px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
 button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
+#doorControls{position:fixed;right:18px;bottom:86px;display:flex;flex-direction:column;gap:7px;padding:10px;pointer-events:auto;min-width:150px}
+#doorControls strong{font-size:10px;letter-spacing:1px;color:#c5d0d8}
+#doorControls button{width:100%;text-align:left}
+#doorControls button.open{background:#285b4c;border-color:#59a88d}
+#doorControls button.closeAll{background:#533c2a;border-color:#a77b4d}
+@media(max-width:600px){#doorControls{right:8px;bottom:74px;min-width:118px;padding:7px;gap:5px}#doorControls button{padding:7px;font-size:9px}#doorControls strong{font-size:9px}}
 #hint{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);font-size:11px;color:#9eacb7;background:#0d141bbd;border:1px solid #42505b66;border-radius:20px;padding:8px 13px;white-space:nowrap;pointer-events:none}
 #loading{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 #loading div{background:#101820e8;border:1px solid #53616d80;border-radius:12px;padding:18px 22px;text-align:center;box-shadow:0 12px 40px #0008}
@@ -31,6 +37,9 @@ button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
 <div id="hint">Fareyle döndür · Tekerlekle yakınlaştır · Sağ tuşla kaydır</div>
 <div id="views" class="panel">
 <button data-view="front">ÖN</button><button data-view="frontleft" class="active">ÖN 3/4</button><button data-view="side">YAN</button><button data-view="rear">ARKA</button><button data-view="top">ÜST</button><button data-view="cockpit">KOKPİT</button><button id="reset">SIFIRLA</button>
+</div>
+<div id="doorControls" class="panel"><strong>KAPI MEKANİĞİ</strong>
+<button data-door="0">1 · ÖN KAPI — KAPALI</button><button data-door="1">2 · ORTA KAPI — KAPALI</button><button data-door="2">3 · ARKA KAPI — KAPALI</button><button class="closeAll" id="closeAllDoors">TÜMÜNÜ KAPAT</button>
 </div>
 <div id="loading"><div><b>3D otobüs modeli yükleniyor</b><small>Model hazırlanıyor…</small></div></div>
 <script type="module">
@@ -74,6 +83,7 @@ controls.minDistance=5;controls.maxDistance=65;
 controls.maxPolarAngle=Math.PI*.49;
 
 let busRoot=null,driverRoot=null,driverHead=null,steeringWheelGroup=null;
+const busDoors=[];
 let originalCamera=new THREE.Vector3(17,7.5,19);
 let idleTime=0;
 function loadDriver(loader,bounds){
@@ -113,6 +123,34 @@ function loadDriver(loader,bounds){
   loading.innerHTML='<div><b>Şoför modeli yüklenemedi</b><small>Yerel GLB dosyası bulunamadı veya okunamadı. Otobüs modeli çalışır durumda.</small></div>';
  });
 }
+function buildBusDoors(){
+ const frame=new THREE.MeshStandardMaterial({color:0x26343d,metalness:.72,roughness:.34});
+ const seal=new THREE.MeshStandardMaterial({color:0x11171b,roughness:.9});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x5d8292,metalness:.18,roughness:.16,transparent:true,opacity:.58,depthWrite:false,clearcoat:1});
+ const metal=new THREE.MeshStandardMaterial({color:0x87939a,metalness:.82,roughness:.25});
+ [4.15,.05,-4.15].forEach((z,index)=>{
+  const d={index,current:0,target:0,leaves:[]};busDoors.push(d);
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(.13,.07,1.2),seal);sill.position.set(-1.455,.19,z);busRoot.add(sill);
+  const header=new THREE.Mesh(new THREE.BoxGeometry(.1,.075,1.2),frame);header.position.set(-1.455,2.25,z);busRoot.add(header);
+  for(const side of [1,-1]){
+   const pivot=new THREE.Group();pivot.position.set(-1.475,.225,z-side*.57);busRoot.add(pivot);
+   const leaf=new THREE.Group();pivot.add(leaf);
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(.045,1.96,.565),glass);pane.position.set(0,.98,side*.282);leaf.add(pane);
+   for(const y of [.055,1.91]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.075,.055,.59),frame);rail.position.set(0,y,side*.282);leaf.add(rail);}
+   for(const dz of [0,side*.565]){const stile=new THREE.Mesh(new THREE.BoxGeometry(.07,1.94,.045),frame);stile.position.set(0,.98,side*.282+dz);leaf.add(stile);}
+   const grip=new THREE.Mesh(new THREE.BoxGeometry(.025,.18,.025),metal);grip.position.set(-.04,.92,side*.12);leaf.add(grip);
+   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,1.9,12),metal);hinge.position.set(-.012,.98,0);pivot.add(hinge);
+   d.leaves.push({pivot,side});
+  }
+  const step=new THREE.Mesh(new THREE.BoxGeometry(.24,.055,1.08),seal);step.position.set(-1.31,.12,z);busRoot.add(step);
+ });
+ document.querySelectorAll('[data-door]').forEach(b=>b.addEventListener('click',()=>{const d=busDoors[Number(b.dataset.door)];d.target=d.target>.5?0:1;refreshDoorLabels();}));
+ document.getElementById('closeAllDoors').addEventListener('click',()=>{busDoors.forEach(d=>d.target=0);refreshDoorLabels();});
+ refreshDoorLabels();
+}
+function refreshDoorLabels(){document.querySelectorAll('[data-door]').forEach(b=>{const d=busDoors[Number(b.dataset.door)],open=d.target>.5;b.classList.toggle('open',open);b.textContent=(d.index+1)+' · '+['ÖN','ORTA','ARKA'][d.index]+' KAPI — '+(open?'AÇIK':'KAPALI');});}
+function animateDoors(dt){for(const d of busDoors){d.current=THREE.MathUtils.damp(d.current,d.target,2.6,dt);const a=1.12*d.current;for(const leaf of d.leaves)leaf.pivot.rotation.y=leaf.side*a;}}
+
 let originalTarget=new THREE.Vector3(0,1.5,0);
 function setView(view){
  if(!busRoot)return;
@@ -155,6 +193,7 @@ async function loadBus(){
   controls.target.set(0,size.y*.46,0);controls.minDistance=maxDim*.42;controls.maxDistance=maxDim*5;controls.update();
   originalCamera.copy(camera.position);originalTarget.copy(controls.target);
   status.textContent='OTOBÜS YÜKLENDİ · ŞOFÖR EKLENİYOR';
+  buildBusDoors();
   loadDriver(loader,bounds);
  }catch(err){
   console.error('Bus model load error:',err);
@@ -163,7 +202,8 @@ async function loadBus(){
  }
 }
 loadBus();
-function animate(){requestAnimationFrame(animate);idleTime+=0.016;if(steeringWheelGroup)steeringWheelGroup.rotation.z=Math.sin(idleTime*.22)*.012;controls.update();renderer.render(scene,camera);}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);idleTime+=dt;animateDoors(dt);if(steeringWheelGroup)steeringWheelGroup.rotation.z=Math.sin(idleTime*.22)*.012;controls.update();renderer.render(scene,camera);}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
