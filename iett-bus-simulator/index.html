@@ -125,7 +125,7 @@ for(const x of [-.9,-.35,.2,.75]){const gauge=new THREE.Mesh(new THREE.CylinderG
 const mirrorL=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.09),mat(0x26343a,.25,.45));mirrorL.position.set(-1.3,.55,-1.6);cab.add(mirrorL);const mirrorR=mirrorL.clone();mirrorR.position.x=1.3;cab.add(mirrorR);
 // Live rear-view mirror render target (refreshed at a reduced rate to limit GPU cost).
 const mirrorTarget=new THREE.WebGLRenderTarget(320,160,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
-const mirrorCamera=new THREE.PerspectiveCamera(68,2,.1,180);mirrorCamera.position.set(0,2.75,5.55);mirrorCamera.lookAt(0,2.5,30);bus.add(mirrorCamera);
+const mirrorCamera=new THREE.PerspectiveCamera(68,2,.1,180);mirrorCamera.position.set(0,2.75,6.35);mirrorCamera.lookAt(0,2.5,32);bus.add(mirrorCamera);
 const mirrorFrame=new THREE.Mesh(new THREE.BoxGeometry(.92,.34,.075),dark);mirrorFrame.position.set(0,.92,-1.84);cab.add(mirrorFrame);
 const mirrorScreen=new THREE.Mesh(new THREE.PlaneGeometry(.84,.26),new THREE.MeshBasicMaterial({map:mirrorTarget.texture}));mirrorScreen.position.set(0,.92,-1.797);cab.add(mirrorScreen);
 
@@ -190,7 +190,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const serviceBrake=(brake/100)*5.1*brakeEfficiency;
  const retarderForce=retarder*.42*Math.min(1,absSpeed/3.5);
  const rolling=.055+absSpeed*.022;const massFactor=1+passengers*.0032;
- const accel=(engineTorque*direction-serviceBrake*Math.sign(speed||1)-retarderForce*Math.sign(speed||1)-rolling*Math.sign(speed||1))/massFactor;
+ const motionSign=Math.sign(speed||direction);const accel=(engineTorque*direction-serviceBrake*motionSign-retarderForce*motionSign-rolling*motionSign)/massFactor;
  speed=Math.max(-3.2,Math.min(16.7,speed+accel*dt));if(Math.abs(speed)<.025&&brake>8)speed=0;
  // Speed-sensitive steering and a longer wheelbase produce slower, heavier bus response.
  const steerAngle=steer*.49*(.28+.72*Math.exp(-kmhNow/95));
@@ -202,7 +202,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  bus.position.y=Math.sin(seconds*absSpeed*1.7)*Math.min(.035,absSpeed*.0025);
  bus.rotation.x=bodyPitch;bus.rotation.z=bodyRoll;
  if(cameraMode==='cockpit'){
- camera.position.set(bus.position.x+Math.sin(heading)*.5,2.45,-dist+1.1);
+ camera.position.set(bus.position.x+Math.sin(heading)*.5,2.45,bus.position.z+1.1);
  camera.rotation.set(viewPitch,heading+viewYaw,0);
  }else{
   const forward=new THREE.Vector3(Math.sin(heading),0,-Math.cos(heading));
