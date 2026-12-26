@@ -47,6 +47,8 @@ button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
 #loading div{background:#101820e8;border:1px solid #53616d80;border-radius:12px;padding:18px 22px;text-align:center;box-shadow:0 12px 40px #0008}
 #loading b{display:block;font-size:14px;margin-bottom:7px}#loading small{color:#aab8c3}
 @media(max-width:600px){#bar{left:9px;right:9px;top:9px}#brand{padding:9px 10px}#status{padding:9px 10px;font-size:9px}#views{bottom:10px}button{padding:8px 9px;font-size:10px}#hint{bottom:70px;font-size:9px}}
+
+#assetCredits{position:fixed;right:14px;top:76px;color:#91a0aa;font-size:9px;letter-spacing:.2px;text-shadow:0 1px 3px #000;pointer-events:none;opacity:.85}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -54,6 +56,7 @@ button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
 <div id="stage"></div>
 <div id="bar"><div id="brand" class="panel"><b>3D OTOBÜS MODEL ATÖLYESİ</b><small>Tek araç · Düz test yolu</small></div><div id="status" class="panel">MODEL BEKLENİYOR</div></div>
 <div id="hint">Fareyle döndür · Tekerlekle yakınlaştır · Sağ tuşla kaydır</div>
+<div id="assetCredits">3D İnsan Modelleri: vinish.dev · CC BY 4.0</div>
 <div id="views" class="panel">
 <button data-view="front">ÖN</button><button data-view="frontleft" class="active">ÖN 3/4</button><button data-view="side">YAN</button><button data-view="rear">ARKA</button><button data-view="top">ÜST</button><button data-view="cockpit">KOKPİT</button><button id="reset">SIFIRLA</button>
 </div>
@@ -79,6 +82,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const stage=document.getElementById('stage');
 const status=document.getElementById('status');
@@ -326,6 +330,101 @@ async function loadBusStop(loader){
   status.textContent='OTOBÜS YÜKLENDİ · DURAK MODELİ YÜKLENEMEDİ';
  }
 }
+const passengerMixers=[];
+const passengerActors=[];
+async function loadPassengers(loader){
+ const definitions=[
+  {id:'casualMan',url:'https://models.vinish.dev/people/casual-man.glb'},
+  {id:'casualWoman',url:'https://models.vinish.dev/people/casual-woman.glb'},
+  {id:'businessMan',url:'https://models.vinish.dev/people/business-man.glb'},
+  {id:'businessWoman',url:'https://models.vinish.dev/people/business-woman.glb'}
+ ];
+ const assets={};
+ await Promise.all(definitions.map(async item=>{
+  try{assets[item.id]=await loader.loadAsync(item.url);}
+  catch(err){console.warn('Passenger asset unavailable:',item.id,err);}
+ }));
+ function addPerson(id,parent,x,z,yaw=0,clipName='Idle',targetHeight=1.72){
+  const asset=assets[id];if(!asset)return null;
+  const model=SkeletonUtils.clone(asset.scene);
+  model.traverse(o=>{
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+  });
+  const box=new THREE.Box3().setFromObject(model);
+  const height=Math.max(.1,box.getSize(new THREE.Vector3()).y);
+  const scale=targetHeight/height;
+  model.scale.setScalar(scale);
+  model.position.y=-box.min.y*scale;
+  const holder=new THREE.Group();
+  holder.name='passenger_'+id;
+  holder.position.set(x,0,z);
+  holder.rotation.y=yaw;
+  holder.add(model);
+  parent.add(holder);
+  let mixer=null,action=null;
+  if(asset.animations&&asset.animations.length){
+   mixer=new THREE.AnimationMixer(model);
+   const wanted=String(clipName).toLowerCase();
+   const clip=asset.animations.find(c=>c.name.toLowerCase().includes(wanted))||asset.animations[0];
+   action=mixer.clipAction(clip);
+   action.setLoop(THREE.LoopRepeat,Infinity);
+   action.play();
+   passengerMixers.push(mixer);
+  }
+  const actor={root:holder,model,mixer,action,assetId:id};
+  passengerActors.push(actor);
+  return actor;
+ }
+ function switchAnimation(actor,name){
+  if(!actor?.mixer)return;
+  const wanted=String(name).toLowerCase();
+  const clip=assets[actor.assetId]?.animations?.find(c=>c.name.toLowerCase().includes(wanted));
+  if(!clip||actor.action?.getClip()===clip)return;
+  actor.action?.fadeOut(.2);
+  actor.action=actor.mixer.clipAction(clip);
+  actor.action.reset().fadeIn(.2).setLoop(THREE.LoopRepeat,Infinity).play();
+ }
+ // Durak kuyruğu: üç farklı kıyafetli yolcu.
+ addPerson('casualMan',scene,4.35,7.15,-Math.PI/2,'Idle',1.73);
+ addPerson('casualWoman',scene,4.35,8.35,-Math.PI/2,'Idle',1.68);
+ const boarding=addPerson('businessMan',scene,4.35,5.95,-Math.PI/2,'Walk',1.78);
+ if(boarding){
+  boarding.boarding=true;
+  boarding.started=false;
+  boarding.destination=new THREE.Vector3(2.95,0,4.65);
+  boarding.speed=.9;
+  boarding.switchAnimation=switchAnimation;
+ }
+ // Otobüs içindeki ayakta yolcular: koridorda, koltukların önünü kapatmayacak aralıklarla.
+ addPerson('businessWoman',busRoot,-.05,-2.35,0,'Idle',1.68);
+ addPerson('casualWoman',busRoot,.05,-.35,0,'Idle',1.68);
+ addPerson('casualMan',busRoot,-.05,1.65,0,'Idle',1.73);
+ status.textContent='OTOBÜS · DURAK · YOLCULAR YÜKLENDİ';
+}
+function updatePassengers(dt){
+ passengerMixers.forEach(m=>m.update(dt));
+ const boarding=passengerActors.find(a=>a.boarding&&!a.boarded);
+ if(!boarding||!busRoot)return;
+ if(!boarding.started&&busDoors[0]?.current>.78&&drive.speed<.15){
+  boarding.started=true;
+  boarding.switchAnimation(boarding,'Walk');
+ }
+ if(!boarding.started||boarding.boarded)return;
+ const p=boarding.root.position,d=boarding.destination;
+ const dx=d.x-p.x,dz=d.z-p.z,dist=Math.hypot(dx,dz);
+ if(dist>.12){
+  const step=Math.min(dist,boarding.speed*dt);
+  p.x+=dx/dist*step;p.z+=dz/dist*step;
+  boarding.root.rotation.y=Math.atan2(dx,dz);
+ }else{
+  busRoot.attach(boarding.root);
+  boarding.root.position.set(-.05,0,2.25);
+  boarding.root.rotation.y=0;
+  boarding.boarded=true;
+  boarding.boarding=false;
+  boarding.switchAnimation(boarding,'Idle');
+ }
+}
 function buildBusDoors(gltf){
  // Bu modelde kapılar GLB içinde gerçek, hareketli düğümler olarak bulunur.
  const names=[['door_front_a','door_front_b'],['door_mid'],['door_rear']];
@@ -544,6 +643,7 @@ async function loadBus(){
   buildBusDoors(gltf);
   loadDriver(loader,bounds);
   loadBusStop(loader);
+  loadPassengers(loader);
  }catch(err){
   console.error('Bus model load error:',err);
   loading.innerHTML='<div><b>3D model yüklenemedi</b><small>Bağlantı veya model sunucusu yanıt vermedi. Konsoldaki hata ayrıntısını kontrol edin.</small></div>';
@@ -552,7 +652,7 @@ async function loadBus(){
 }
 loadBus();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);idleTime+=dt;updateDrive(dt);animateDoors(dt);if(steeringWheelGroup)steeringWheelGroup.rotation.z=-drive.steer*.68;controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);idleTime+=dt;updateDrive(dt);animateDoors(dt);updatePassengers(dt);if(steeringWheelGroup)steeringWheelGroup.rotation.z=-drive.steer*.68;controls.update();renderer.render(scene,camera);}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
