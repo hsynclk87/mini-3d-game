@@ -63,10 +63,18 @@ try {
  // Ücretsiz CC0 1980s Sedan GLB modeli (Grab3D).
  // Kaynak model: 17.287 üçgen, 2K PBR, 4.60 m uzunluk.
  const hud=document.querySelector('#hud');
+ // Model beklenirken de sahne çizilmeye devam etsin.
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))}
+ addEventListener('resize',resize);
+ renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+
  const loader=new GLTFLoader();
  const modelUrl='https://grab3d.com/dl/1980s-sedan/1980s-sedan.glb';
  try{
-   const gltf=await loader.loadAsync(modelUrl);
+   const gltf=await Promise.race([
+     loader.loadAsync(modelUrl),
+     new Promise((_,reject)=>setTimeout(()=>reject(new Error('Model sunucusu 15 saniye içinde yanıt vermedi')),15000))
+   ]);
    const vehicle=gltf.scene;
    const box3=new THREE.Box3().setFromObject(vehicle);
    const size=box3.getSize(new THREE.Vector3());
@@ -92,13 +100,8 @@ try {
    hud.innerHTML='3D MODELLEME ALANI<br>Ücretsiz 1980’ler sedanı · CC0 model yüklendi';
  }catch(err){
    console.error('GLB model yüklenemedi:',err);
-   hud.innerHTML='3D MODELLEME ALANI<br>GLB modeli yüklenemedi · bağlantı/CORS kontrol edilmeli';
-   throw err;
+   hud.innerHTML='3D MODELLEME ALANI<br>Model yüklenemedi: '+(err?.message||'ağ/CORS hatası')+' · zemin açık';
  }
- 
- function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))}
- addEventListener('resize',resize);
- renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
 } catch(e){console.error(e);document.querySelector('#error').style.display='grid'}
 </script>
 </body>
