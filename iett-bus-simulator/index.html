@@ -136,59 +136,69 @@ function makeLampMaterial(color,emissive,intensity){
  return new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:intensity,metalness:.25,roughness:.22});
 }
 function buildVehicleLights(size){
- const bodyMeshes=[];
- busRoot.traverse(o=>{if(o.isMesh)bodyMeshes.push(o);});
+ // Modelin kendi far/stop parçalarını bul; yeni aydınlatmaları aynı konumlara oturt.
+ const frontOriginals=[],rearOriginals=[];
  busRoot.updateMatrixWorld(true);
- const raycaster=new THREE.Raycaster();
- function bodySurfaceZ(x,y,front){
-  const localOrigin=new THREE.Vector3(x,y,front?size.z/2+5:-size.z/2-5);
-  const origin=busRoot.localToWorld(localOrigin.clone());
-  const localDirection=new THREE.Vector3(0,0,front?-1:1);
-  const direction=busRoot.localToWorld(localDirection.clone()).sub(busRoot.localToWorld(new THREE.Vector3(0,0,0))).normalize();
-  raycaster.set(origin,direction);
-  const hits=raycaster.intersectObjects(bodyMeshes,false);
-  if(!hits.length)return front?size.z/2:-size.z/2;
-  return busRoot.worldToLocal(hits[0].point.clone()).z;
+ busRoot.traverse(o=>{
+  if(!o.isMesh)return;
+  const n=(o.name||'').toLowerCase().replace(/[ _-]/g,'');
+  if(/head.?light|headlamp|front.?lamp|lamp.?front|scheinwerfer|front.?light/.test(n)){
+   frontOriginals.push(o);o.visible=false;
+  }else if(/tail.?light|rear.?lamp|stop.?lamp|brake.?light|lamp.?rear|ruecklicht/.test(n)){
+   rearOriginals.push(o);o.visible=false;
+  }
+ });
+ function getAnchor(meshes,front,fallbackX,fallbackY){
+  if(meshes.length){
+   const box=new THREE.Box3();
+   meshes.forEach(m=>box.union(new THREE.Box3().setFromObject(m)));
+   const c=box.getCenter(new THREE.Vector3());
+   const local=busRoot.worldToLocal(c.clone());
+   const s=box.getSize(new THREE.Vector3());
+   return {x:local.x,y:local.y,z:local.z,w:THREE.MathUtils.clamp(s.x,.18,size.x*.22),h:THREE.MathUtils.clamp(s.y,.12,.48)};
+  }
+  return {x:fallbackX,y:fallbackY,z:front?size.z/2:-size.z/2,w:size.x*.16,h:.30};
  }
- const lampY=size.y*.57, lampX=size.x*.34;
+ const frontFallbackY=size.y*.57, rearFallbackY=size.y*.68;
+ const frontAnchors=frontOriginals.length
+  ? [getAnchor(frontOriginals,true,0,frontFallbackY)]
+  : [-1,1].map(side=>getAnchor([],true,side*size.x*.34,frontFallbackY));
+ const rearAnchors=rearOriginals.length
+  ? [getAnchor(rearOriginals,false,0,rearFallbackY)]
+  : [-1,1].map(side=>getAnchor([],false,side*size.x*.37,rearFallbackY));
  const dark=makeLampMaterial(0x101820,0x03070b,.2);
  const xenon=makeLampMaterial(0xdceeff,0xd7edff,3.8);
  const drl=makeLampMaterial(0xf4fbff,0xd9efff,2.4);
  const redGlow=makeLampMaterial(0xff202c,0xff0712,2.2);
  const tailRed=makeLampMaterial(0xb5101c,0x710009,1.1);
- for(const side of [-1,1]){
-  const x=side*lampX;
-  // Far yuvaları gövde yüzeyine ışın iz düşümüyle oturtulur.
-  const frontZ=bodySurfaceZ(x,lampY,true);
-  const housing=new THREE.Mesh(new THREE.BoxGeometry(size.x*.19,.34,.055),dark);
-  housing.position.set(x,lampY,frontZ+.012);busRoot.add(housing);
-  const bezel=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,10,32),makeLampMaterial(0x9caab5,0x202830,.25));
-  bezel.position.set(x,lampY,frontZ+.045);busRoot.add(bezel);
+ frontAnchors.forEach(a=>{
+  const z=Math.max(a.z,size.z*.43);
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(a.w,a.h,.045),dark);
+  housing.position.set(a.x,a.y,z+.012);busRoot.add(housing);
   const projector=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),xenon);
-  projector.scale.set(.082,.082,.026);projector.position.set(x,lampY,frontZ+.052);busRoot.add(projector);
-  const strip=new THREE.Mesh(new THREE.BoxGeometry(size.x*.145,.025,.018),drl);
-  strip.position.set(x,lampY-.125,frontZ+.05);busRoot.add(strip);
+  projector.scale.set(Math.min(.09,a.w*.28),Math.min(.09,a.h*.32),.022);
+  projector.position.set(a.x,a.y,z+.045);busRoot.add(projector);
+  const strip=new THREE.Mesh(new THREE.BoxGeometry(a.w*.82,.022,.018),drl);
+  strip.position.set(a.x,a.y-a.h*.34,z+.046);busRoot.add(strip);
   const spot=new THREE.SpotLight(0xd9eaff,0,Math.max(20,size.z*1.6),Math.PI/7,.38,1.25);
-  spot.position.set(x,lampY,frontZ+.12);
-  const target=new THREE.Object3D();target.position.set(x,lampY-.25,frontZ+size.z*.65);
-  busRoot.add(spot);busRoot.add(target);spot.target=target;headlampSpots.push(spot);
+  spot.position.set(a.x,a.y,z+.10);
+  const target=new THREE.Object3D();target.position.set(a.x,a.y-.25,z+size.z*.65);
+  busRoot.add(spot,target);spot.target=target;headlampSpots.push(spot);
   headlampEmitters.push(projector.material,strip.material);
-  // Arka stoplar da arka kaporta yüzeyine yerleştirilir.
-  const rx=side*size.x*.37, ry=size.y*.68;
-  const rearZ=bodySurfaceZ(rx,ry,false);
-  const rearHousing=new THREE.Mesh(new THREE.BoxGeometry(size.x*.115,.62,.055),dark);
-  rearHousing.position.set(rx,ry,rearZ-.012);busRoot.add(rearHousing);
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(size.x*.075,.48,.025),tailRed);
-  tail.position.set(rx,ry,rearZ-.045);busRoot.add(tail);tailEmitters.push(tail.material);
-  const brake=new THREE.Mesh(new THREE.BoxGeometry(size.x*.065,.19,.025),redGlow);
-  brake.position.set(rx,ry-.08,rearZ-.06);busRoot.add(brake);brakeEmitters.push(brake.material);
+ });
+ rearAnchors.forEach(a=>{
+  const z=Math.min(a.z,-size.z*.43);
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(a.w*.72,a.h*1.55,.045),dark);
+  housing.position.set(a.x,a.y,z-.012);busRoot.add(housing);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(a.w*.48,a.h*1.28,.022),tailRed);
+  tail.position.set(a.x,a.y,z-.042);busRoot.add(tail);tailEmitters.push(tail.material);
+  const brake=new THREE.Mesh(new THREE.BoxGeometry(a.w*.42,a.h*.48,.022),redGlow);
+  brake.position.set(a.x,a.y-a.h*.22,z-.058);busRoot.add(brake);brakeEmitters.push(brake.material);
   const brakeLight=new THREE.PointLight(0xff1422,0,2.2,2);
-  brakeLight.position.set(rx,ry-.08,rearZ-.18);busRoot.add(brakeLight);brakeEmitters.push(brakeLight);
- }
- const centerY=size.y*.86;
- const centerRearZ=bodySurfaceZ(0,centerY,false);
+  brakeLight.position.set(a.x,a.y-a.h*.22,z-.16);busRoot.add(brakeLight);brakeEmitters.push(brakeLight);
+ });
  const centerStop=new THREE.Mesh(new THREE.BoxGeometry(size.x*.18,.075,.025),redGlow);
- centerStop.position.set(0,centerY,centerRearZ-.045);busRoot.add(centerStop);brakeEmitters.push(centerStop.material);
+ centerStop.position.set(0,size.y*.86,-size.z*.49);busRoot.add(centerStop);brakeEmitters.push(centerStop.material);
  const xenonButton=document.getElementById('xenonToggle');
  xenonButton.addEventListener('click',()=>{
   xenonOn=!xenonOn;
