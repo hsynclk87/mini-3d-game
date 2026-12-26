@@ -90,13 +90,22 @@ function loadDriver(loader,bounds){
   const ds=db.getSize(new THREE.Vector3());
   const dc=db.getCenter(new THREE.Vector3());
   const targetHeight=1.18;
-  driverRoot.scale.setScalar(targetHeight/ds.y);
-  driverRoot.position.set(-0.56,0.42,-4.55);
-  driverRoot.rotation.y=Math.PI;
-  driverRoot.position.x-=dc.x*driverRoot.scale.x;
-  driverRoot.position.z-=dc.z*driverRoot.scale.z;
+  const scale=targetHeight/ds.y;
+  driverRoot.scale.setScalar(scale);
+
+  // Otobüsün önü +Z yönünde. Şoför ön aksın/kokpitin üzerine,
+  // sürüş yönüne bakacak şekilde yerleştirilir.
+  driverRoot.rotation.set(0,0,0);
+  const seatX=-0.56;
+  const seatFloorY=0.58;
+  const cockpitZ=4.45;
+  driverRoot.position.set(
+   seatX-dc.x*scale,
+   seatFloorY-db.min.y*scale,
+   cockpitZ-dc.z*scale
+  );
   busRoot.add(driverRoot);
-  status.textContent='OTOBÜS + ŞOFÖR YÜKLENDİ · KOKPİT KONTROLÜ';
+  status.textContent='OTOBÜS + ŞOFÖR YÜKLENDİ · KOKPİT KONUMLANDIRILDI';
   loading.style.display='none';
  },undefined,error=>{
   console.error('Driver model load failed:',error);
