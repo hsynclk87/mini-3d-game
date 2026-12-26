@@ -19,7 +19,7 @@ body{background:#a9c5d8;font-family:Arial,sans-serif}
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div class="hud" id="hud">3D MODELLEME ALANI<br>Ücretsiz 1980’ler sedanı · Gerçek GLB model yükleniyor</div>
+<div class="hud" id="hud">3D MODELLEME ALANI<br>Ücretsiz 1980’ler sedanı · Yerel GLB model yükleniyor</div>
 <div class="help">Sol tuş: döndür · Tekerlek: yakınlaştır · Sağ tuş: kaydır</div>
 <div id="error">3D motor yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.</div>
 <script type="module">
@@ -69,7 +69,7 @@ try {
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
 
  const loader=new GLTFLoader();
- const modelUrl='https://grab3d.com/dl/1980s-sedan/1980s-sedan.glb';
+ const modelUrl='/assets/1980s-sedan.glb';
  try{
    const gltf=await Promise.race([
      loader.loadAsync(modelUrl),
@@ -97,7 +97,7 @@ try {
    controls.target.set(0,Math.max(.7,(fitted.max.y-fitted.min.y)*.55),0);
    camera.position.set(7,4.2,8);
    controls.update();
-   hud.innerHTML='3D MODELLEME ALANI<br>Ücretsiz 1980’ler sedanı · CC0 model yüklendi';
+   hud.innerHTML='3D MODELLEME ALANI<br>Ücretsiz 1980’ler sedanı · Yerel CC0 model yüklendi';
  }catch(err){
    console.error('GLB model yüklenemedi:',err);
    hud.innerHTML='3D MODELLEME ALANI<br>Model yüklenemedi: '+(err?.message||'ağ/CORS hatası')+' · zemin açık';
