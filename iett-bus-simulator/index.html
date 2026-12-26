@@ -319,12 +319,20 @@ async function loadBusStop(loader){
     mats.forEach(m=>{if(m){m.side=THREE.DoubleSide;if('envMapIntensity'in m)m.envMapIntensity=1.1;}});
    }
   });
+  // Gerçek ölçü referansı: şehir içi durak yaklaşık 2.6 m yüksek,
+  // 4.5 m uzunluk ve 1.6–2.0 m derinlik; yetişkin yolcu 1.68–1.78 m.
+  stop.updateMatrixWorld(true);
+  const rawBounds=new THREE.Box3().setFromObject(stop);
+  const rawSize=rawBounds.getSize(new THREE.Vector3());
+  const horizontalLength=Math.max(rawSize.x,rawSize.z);
+  const shelterScale=Math.min(2.6/Math.max(rawSize.y,.001),4.5/Math.max(horizontalLength,.001));
+  stop.scale.setScalar(shelterScale);
   stop.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(stop);
   const center=bounds.getCenter(new THREE.Vector3());
   stop.position.set(5.15-center.x,-bounds.min.y,8-center.z);
   scene.add(stop);
-  console.info('CC0 bus shelter loaded',bounds.getSize(new THREE.Vector3()));
+  console.info('CC0 bus shelter scaled to real-world proportions',bounds.getSize(new THREE.Vector3()),'scale',shelterScale);
  }catch(err){
   console.error('Bus shelter model could not load:',err);
   status.textContent='OTOBÜS YÜKLENDİ · DURAK MODELİ YÜKLENEMEDİ';
