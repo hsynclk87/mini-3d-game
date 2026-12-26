@@ -73,8 +73,37 @@ controls.target.set(0,1.5,0);
 controls.minDistance=5;controls.maxDistance=65;
 controls.maxPolarAngle=Math.PI*.49;
 
-let busRoot=null;
+let busRoot=null,driverRoot=null,driverHead=null,driverWheel=null;
 let originalCamera=new THREE.Vector3(17,7.5,19);
+let idleTime=0;
+function loadDriver(loader,bounds){
+ const driverUrl='https://www.innerscene.com/api/library/truck-bus-driver-seated-high-visibility-vest-a5c0f745/download';
+ loader.load(driverUrl,gltf=>{
+  driverRoot=gltf.scene;
+  driverRoot.traverse(o=>{
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+   const n=(o.name||'').toLowerCase();
+   if(n.includes('head')||n.includes('neck'))driverHead=driverHead||o;
+   if(n.includes('wheel')||n.includes('steering'))driverWheel=driverWheel||o;
+  });
+  const db=new THREE.Box3().setFromObject(driverRoot);
+  const ds=db.getSize(new THREE.Vector3());
+  const dc=db.getCenter(new THREE.Vector3());
+  const targetHeight=1.18;
+  driverRoot.scale.setScalar(targetHeight/ds.y);
+  driverRoot.position.set(-0.56,0.42,-4.55);
+  driverRoot.rotation.y=Math.PI;
+  driverRoot.position.x-=dc.x*driverRoot.scale.x;
+  driverRoot.position.z-=dc.z*driverRoot.scale.z;
+  busRoot.add(driverRoot);
+  status.textContent='OTOBÜS + ŞOFÖR YÜKLENDİ · KOKPİT KONTROLÜ';
+  loading.style.display='none';
+ },undefined,error=>{
+  console.error('Driver model load failed:',error);
+  status.textContent='OTOBÜS YÜKLENDİ · ŞOFÖR MODELİ YÜKLENEMEDİ';
+  loading.innerHTML='<div><b>Şoför modeli yüklenemedi</b><small>Harici model sunucusu yanıt vermedi. Otobüs modeli çalışır durumda.</small></div>';
+ });
+}
 let originalTarget=new THREE.Vector3(0,1.5,0);
 function setView(view){
  if(!busRoot)return;
@@ -116,8 +145,8 @@ async function loadBus(){
   camera.near=Math.max(.05,maxDim/300);camera.far=maxDim*30;camera.updateProjectionMatrix();
   controls.target.set(0,size.y*.46,0);controls.minDistance=maxDim*.42;controls.maxDistance=maxDim*5;controls.update();
   originalCamera.copy(camera.position);originalTarget.copy(controls.target);
-  status.textContent='MODEL YÜKLENDİ · '+Math.round(size.z*100)/100+' m uzunluk · '+busRoot.children.length+' ana parça';
-  loading.style.display='none';
+  status.textContent='OTOBÜS YÜKLENDİ · ŞOFÖR EKLENİYOR';
+  loadDriver(loader,bounds);
  }catch(err){
   console.error('Bus model load error:',err);
   loading.innerHTML='<div><b>3D model yüklenemedi</b><small>Bağlantı veya model sunucusu yanıt vermedi. Konsoldaki hata ayrıntısını kontrol edin.</small></div>';
@@ -125,7 +154,7 @@ async function loadBus(){
  }
 }
 loadBus();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);idleTime+=0.016;if(driverHead)driverHead.rotation.y=Math.sin(idleTime*.65)*.035;if(driverWheel)driverWheel.rotation.z=Math.sin(idleTime*.9)*.018;controls.update();renderer.render(scene,camera);}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
