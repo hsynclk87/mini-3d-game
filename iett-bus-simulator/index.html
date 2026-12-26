@@ -334,10 +334,10 @@ const passengerMixers=[];
 const passengerActors=[];
 async function loadPassengers(loader){
  const definitions=[
-  {id:'casualMan',url:'https://models.vinish.dev/people/casual-man.glb'},
-  {id:'casualWoman',url:'https://models.vinish.dev/people/casual-woman.glb'},
-  {id:'businessMan',url:'https://models.vinish.dev/people/business-man.glb'},
-  {id:'businessWoman',url:'https://models.vinish.dev/people/business-woman.glb'}
+  {id:'casualMan',url:'https://proxy.cors.dev/https://models.vinish.dev/people/casual-man.glb'},
+  {id:'casualWoman',url:'https://proxy.cors.dev/https://models.vinish.dev/people/casual-woman.glb'},
+  {id:'businessMan',url:'https://proxy.cors.dev/https://models.vinish.dev/people/business-man.glb'},
+  {id:'businessWoman',url:'https://proxy.cors.dev/https://models.vinish.dev/people/business-woman.glb'}
  ];
  const assets={};
  await Promise.all(definitions.map(async item=>{
