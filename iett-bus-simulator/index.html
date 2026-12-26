@@ -136,75 +136,83 @@ function makeLampMaterial(color,emissive,intensity){
  return new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:intensity,metalness:.25,roughness:.22});
 }
 function buildVehicleLights(size){
- // Modelin kendi far/stop parçalarını bul; yeni aydınlatmaları aynı konumlara oturt.
- const frontOriginals=[],rearOriginals=[];
+ // Orijinal GLB far parçalarının adları standart değil. Bu nedenle uç bölgelerdeki
+ // küçük lamba geometrilerini konum/boyutlarına göre bulup gizle ve aynı noktalara yenilerini tak.
  busRoot.updateMatrixWorld(true);
+ const candidates={front:[],rear:[]};
+ const minX=size.x*.16, minZ=size.z*.37;
  busRoot.traverse(o=>{
   if(!o.isMesh)return;
-  const n=(o.name||'').toLowerCase().replace(/[ _-]/g,'');
-  if(/head.?light|headlamp|front.?lamp|lamp.?front|scheinwerfer|front.?light/.test(n)){
-   frontOriginals.push(o);o.visible=false;
-  }else if(/tail.?light|rear.?lamp|stop.?lamp|brake.?light|lamp.?rear|ruecklicht/.test(n)){
-   rearOriginals.push(o);o.visible=false;
+  const name=(o.name||'').toLowerCase();
+  const namedFront=/head.?light|headlamp|front.?lamp|lamp.?front|scheinwerfer/.test(name);
+  const namedRear=/tail.?light|rear.?lamp|stop.?lamp|brake.?light|lamp.?rear|ruecklicht/.test(name);
+  const box=new THREE.Box3().setFromObject(o);
+  const center=busRoot.worldToLocal(box.getCenter(new THREE.Vector3()));
+  const dims=box.getSize(new THREE.Vector3());
+  const compact=dims.x<size.x*.34 && dims.y<size.y*.34 && dims.z<size.z*.16;
+  const lampBand=center.y>size.y*.22 && center.y<size.y*.84;
+  if(namedFront || (compact && lampBand && center.z>minZ && Math.abs(center.x)>minX)){
+   candidates.front.push({mesh:o,center,dims,box});o.visible=false;
+  }else if(namedRear || (compact && lampBand && center.z< -minZ && Math.abs(center.x)>minX)){
+   candidates.rear.push({mesh:o,center,dims,box});o.visible=false;
   }
  });
- function getAnchor(meshes,front,fallbackX,fallbackY){
-  if(meshes.length){
-   const box=new THREE.Box3();
-   meshes.forEach(m=>box.union(new THREE.Box3().setFromObject(m)));
-   const c=box.getCenter(new THREE.Vector3());
-   const local=busRoot.worldToLocal(c.clone());
-   const s=box.getSize(new THREE.Vector3());
-   return {x:local.x,y:local.y,z:local.z,w:THREE.MathUtils.clamp(s.x,.18,size.x*.22),h:THREE.MathUtils.clamp(s.y,.12,.48)};
-  }
-  return {x:fallbackX,y:fallbackY,z:front?size.z/2:-size.z/2,w:size.x*.16,h:.30};
- }
- const frontFallbackY=size.y*.57, rearFallbackY=size.y*.68;
- function anchorsBySide(meshes,front,fallbackY,fallbackX){
-  if(!meshes.length)return [-1,1].map(side=>getAnchor([],front,side*fallbackX,fallbackY));
+ function groupAnchors(items,front){
   const groups={left:[],right:[]};
-  meshes.forEach(m=>{
-   const center=new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
-   const local=busRoot.worldToLocal(center);
-   groups[local.x<0?'left':'right'].push(m);
+  items.forEach(item=>groups[item.center.x<0?'left':'right'].push(item));
+  const result=[];
+  Object.values(groups).forEach(group=>{
+   if(!group.length)return;
+   const min=new THREE.Vector3(Infinity,Infinity,Infinity);
+   const max=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
+   group.forEach(v=>{min.min(v.center.clone().sub(v.dims.clone().multiplyScalar(.5)));max.max(v.center.clone().add(v.dims.clone().multiplyScalar(.5)));});
+   const center=min.clone().add(max).multiplyScalar(.5);
+   result.push({
+    x:center.x,y:center.y,z:center.z,
+    w:THREE.MathUtils.clamp(max.x-min.x,.20,size.x*.22),
+    h:THREE.MathUtils.clamp(max.y-min.y,.16,.55)
+   });
   });
-  return Object.values(groups).filter(g=>g.length).map(g=>getAnchor(g,front,0,fallbackY));
+  return result;
  }
- const frontAnchors=anchorsBySide(frontOriginals,true,frontFallbackY,size.x*.34);
- const rearAnchors=anchorsBySide(rearOriginals,false,rearFallbackY,size.x*.37);
+ const frontAnchors=groupAnchors(candidates.front,true);
+ const rearAnchors=groupAnchors(candidates.rear,false);
+ // Fallback konumlar yalnızca modelde ayrık lamba geometrisi bulunamazsa kullanılır.
+ if(!frontAnchors.length)[-1,1].forEach(side=>frontAnchors.push({x:side*size.x*.34,y:size.y*.48,z:size.z*.492,w:size.x*.15,h:.28}));
+ if(!rearAnchors.length)[-1,1].forEach(side=>rearAnchors.push({x:side*size.x*.37,y:size.y*.58,z:-size.z*.492,w:size.x*.105,h:.42}));
  const dark=makeLampMaterial(0x101820,0x03070b,.2);
  const xenon=makeLampMaterial(0xdceeff,0xd7edff,3.8);
  const drl=makeLampMaterial(0xf4fbff,0xd9efff,2.4);
  const redGlow=makeLampMaterial(0xff202c,0xff0712,2.2);
  const tailRed=makeLampMaterial(0xb5101c,0x710009,1.1);
  frontAnchors.forEach(a=>{
-  const z=Math.max(a.z,size.z*.43);
-  const housing=new THREE.Mesh(new THREE.BoxGeometry(a.w,a.h,.045),dark);
-  housing.position.set(a.x,a.y,z+.012);busRoot.add(housing);
-  const projector=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),xenon);
-  projector.scale.set(Math.min(.09,a.w*.28),Math.min(.09,a.h*.32),.022);
-  projector.position.set(a.x,a.y,z+.045);busRoot.add(projector);
-  const strip=new THREE.Mesh(new THREE.BoxGeometry(a.w*.82,.022,.018),drl);
-  strip.position.set(a.x,a.y-a.h*.34,z+.046);busRoot.add(strip);
+  const z=Math.max(a.z,size.z*.44);
+  const w=Math.min(a.w,size.x*.22),h=Math.min(a.h,.42);
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(w,h,.035),dark);
+  housing.position.set(a.x,a.y,z+.008);busRoot.add(housing);
+  const lens=new THREE.Mesh(new THREE.BoxGeometry(w*.78,h*.68,.018),xenon);
+  lens.position.set(a.x,a.y,z+.032);busRoot.add(lens);
+  const projector=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),drl);
+  projector.scale.set(Math.min(.075,w*.22),Math.min(.075,h*.25),.018);
+  projector.position.set(a.x,a.y,z+.046);busRoot.add(projector);
   const spot=new THREE.SpotLight(0xd9eaff,0,Math.max(20,size.z*1.6),Math.PI/7,.38,1.25);
-  spot.position.set(a.x,a.y,z+.10);
-  const target=new THREE.Object3D();target.position.set(a.x,a.y-.25,z+size.z*.65);
+  spot.position.set(a.x,a.y,z+.09);
+  const target=new THREE.Object3D();target.position.set(a.x,a.y-.22,z+size.z*.7);
   busRoot.add(spot,target);spot.target=target;headlampSpots.push(spot);
-  headlampEmitters.push(projector.material,strip.material);
+  headlampEmitters.push(lens.material,projector.material);
  });
  rearAnchors.forEach(a=>{
-  const z=Math.min(a.z,-size.z*.43);
-  const housing=new THREE.Mesh(new THREE.BoxGeometry(a.w*.72,a.h*1.55,.045),dark);
-  housing.position.set(a.x,a.y,z-.012);busRoot.add(housing);
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(a.w*.48,a.h*1.28,.022),tailRed);
-  tail.position.set(a.x,a.y,z-.042);busRoot.add(tail);tailEmitters.push(tail.material);
-  const brake=new THREE.Mesh(new THREE.BoxGeometry(a.w*.42,a.h*.48,.022),redGlow);
-  brake.position.set(a.x,a.y-a.h*.22,z-.058);busRoot.add(brake);brakeEmitters.push(brake.material);
+  const z=Math.min(a.z,-size.z*.44);
+  const w=Math.min(a.w,size.x*.18),h=Math.min(a.h,.62);
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(w,h,.035),dark);
+  housing.position.set(a.x,a.y,z-.008);busRoot.add(housing);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(w*.78,h*.86,.018),tailRed);
+  tail.position.set(a.x,a.y,z-.032);busRoot.add(tail);tailEmitters.push(tail.material);
+  const brake=new THREE.Mesh(new THREE.BoxGeometry(w*.72,h*.30,.018),redGlow);
+  brake.position.set(a.x,a.y-h*.20,z-.048);busRoot.add(brake);brakeEmitters.push(brake.material);
   const brakeLight=new THREE.PointLight(0xff1422,0,2.2,2);
-  brakeLight.position.set(a.x,a.y-a.h*.22,z-.16);busRoot.add(brakeLight);brakeEmitters.push(brakeLight);
+  brakeLight.position.set(a.x,a.y-h*.20,z-.13);busRoot.add(brakeLight);brakeEmitters.push(brakeLight);
  });
- const centerStop=new THREE.Mesh(new THREE.BoxGeometry(size.x*.18,.075,.025),redGlow);
- centerStop.position.set(0,size.y*.86,-size.z*.49);busRoot.add(centerStop);brakeEmitters.push(centerStop.material);
  const xenonButton=document.getElementById('xenonToggle');
  xenonButton.addEventListener('click',()=>{
   xenonOn=!xenonOn;
