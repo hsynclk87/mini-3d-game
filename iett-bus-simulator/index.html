@@ -301,6 +301,31 @@ function buildVehicleLights(size){
   if(frontNamed||rearNamed||frontPart||rearPart)o.visible=false;
  });
 }
+async function loadBusStop(loader){
+ try{
+  // CC0 GLB: 3DAssets.dev — glazed shelter with steel frame, bench and lit information panel.
+  const stopGltf=await loader.loadAsync('https://cdn.3dassets.dev/assets/28263/v1/model.glb');
+  const stop=stopGltf.scene;
+  stop.name='original_cc0_bus_shelter';
+  stop.rotation.y=-Math.PI/2;
+  stop.traverse(o=>{
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+   if(o.material){
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    mats.forEach(m=>{if(m){m.side=THREE.DoubleSide;if('envMapIntensity'in m)m.envMapIntensity=1.1;}});
+   }
+  });
+  stop.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(stop);
+  const center=bounds.getCenter(new THREE.Vector3());
+  stop.position.set(5.15-center.x,-bounds.min.y,8-center.z);
+  scene.add(stop);
+  console.info('CC0 bus shelter loaded',bounds.getSize(new THREE.Vector3()));
+ }catch(err){
+  console.error('Bus shelter model could not load:',err);
+  status.textContent='OTOBÜS YÜKLENDİ · DURAK MODELİ YÜKLENEMEDİ';
+ }
+}
 function buildBusDoors(gltf){
  // Bu modelde kapılar GLB içinde gerçek, hareketli düğümler olarak bulunur.
  const names=[['door_front_a','door_front_b'],['door_mid'],['door_rear']];
@@ -500,8 +525,6 @@ async function loadBus(){
     edge.position.set(x,-.018,roadCenter);scene.add(edge);
    }
   }
-  const busStopMarker=new THREE.Mesh(new THREE.BoxGeometry(3.2,.018,1.0),new THREE.MeshStandardMaterial({color:0xc9a34d,roughness:.8}));
-  busStopMarker.position.set(1.7,-.018,8);scene.add(busStopMarker);
   busRoot.position.x=1.7;
   // Yolcu kabinini kapılar açıldığında okunabilir kılmak için yumuşak iç aydınlatma.
   const cabinLights=[];
@@ -520,6 +543,7 @@ async function loadBus(){
   loading.style.display='none';
   buildBusDoors(gltf);
   loadDriver(loader,bounds);
+  loadBusStop(loader);
  }catch(err){
   console.error('Bus model load error:',err);
   loading.innerHTML='<div><b>3D model yüklenemedi</b><small>Bağlantı veya model sunucusu yanıt vermedi. Konsoldaki hata ayrıntısını kontrol edin.</small></div>';
