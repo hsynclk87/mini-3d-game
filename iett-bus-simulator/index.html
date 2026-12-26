@@ -77,7 +77,7 @@ let busRoot=null,driverRoot=null,driverHead=null,driverWheel=null;
 let originalCamera=new THREE.Vector3(17,7.5,19);
 let idleTime=0;
 function loadDriver(loader,bounds){
- const driverUrl='https://www.innerscene.com/api/library/truck-bus-driver-seated-high-visibility-vest-a5c0f745/download';
+ const driverUrl='./truck-bus-driver-seated-high-visibility-vest.glb';
  loader.load(driverUrl,gltf=>{
   driverRoot=gltf.scene;
   driverRoot.traverse(o=>{
@@ -101,7 +101,7 @@ function loadDriver(loader,bounds){
  },undefined,error=>{
   console.error('Driver model load failed:',error);
   status.textContent='OTOBÜS YÜKLENDİ · ŞOFÖR MODELİ YÜKLENEMEDİ';
-  loading.innerHTML='<div><b>Şoför modeli yüklenemedi</b><small>Harici model sunucusu yanıt vermedi. Otobüs modeli çalışır durumda.</small></div>';
+  loading.innerHTML='<div><b>Şoför modeli yüklenemedi</b><small>Yerel GLB dosyası bulunamadı veya okunamadı. Otobüs modeli çalışır durumda.</small></div>';
  });
 }
 let originalTarget=new THREE.Vector3(0,1.5,0);
