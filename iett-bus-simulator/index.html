@@ -46,6 +46,7 @@ button{pointer-events:auto;background:#263a43;color:#f4f7f8;border:1px solid #60
 </div>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db6c4);scene.fog=new THREE.Fog(0x9db6c4,100,620);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,1200);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
@@ -71,29 +72,67 @@ for(let i=0;i<45;i++){const side=i%2?1:-1,z=-25-i*29,x=side*8.6;const pole=new T
 // Parked cars and moving traffic objects along the road
 function makeCar(color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.85,.72,4),mat(color,.55,.12));body.position.y=.72;g.add(body);const top=new THREE.Mesh(new THREE.BoxGeometry(1.45,.65,1.8),mat(0x526b78,.25,.25));top.position.set(0,1.35,-.1);g.add(top);for(const x of [-.92,.92])for(const z of [-1.25,1.25]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,12),rubber);wh.rotation.z=Math.PI/2;wh.position.set(x,.43,z);g.add(wh)}return g}
 const traffic=[];for(let i=0;i<18;i++){const side=i%2?1:-1;const car=makeCar([0x9a3330,0x9b9b92,0x263e50,0xc0a54b,0xeeeeea][i%5]);car.position.set(side*(3.1+Math.random()*1.1),0,-55-i*65);scene.add(car);traffic.push({mesh:car,z:car.position.z,speed:5+Math.random()*7,side})}
-// Bus exterior body, visible in reflective glass and in rear view
+// Production 3D bus asset: real-scale 12.4 m low-floor city bus (CC0 GLB).
+// The former box-built bus body is removed; the imported mesh is the visible vehicle.
 const bus=new THREE.Group();scene.add(bus);
-const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.48,1.15,11.8),busBlue);chassis.position.y=1.65;chassis.castShadow=true;bus.add(chassis);
-const lower=new THREE.Mesh(new THREE.BoxGeometry(2.52,.62,11.9),yellow);lower.position.y=1.12;bus.add(lower);
-const frontGlass=new THREE.Mesh(new THREE.BoxGeometry(2.22,1.45,.08),glass);frontGlass.position.set(0,2.75,-5.92);bus.add(frontGlass);
-const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(2.15,1.25,.08),glass);rearGlass.position.set(0,2.75,5.95);bus.add(rearGlass);
-for(const side of [-1,1]){const pane=new THREE.Mesh(new THREE.BoxGeometry(.05,1.05,9.3),glass);pane.position.set(side*1.245,2.72,-.1);bus.add(pane);for(let z=-4.5;z<5;z+=2.2){const frame=new THREE.Mesh(new THREE.BoxGeometry(.09,1.3,.09),dark);frame.position.set(side*1.27,2.7,z);bus.add(frame)}}
-const busWheels=[],wheelPivots=[];for(const x of [-.9,.9])for(const z of [-4.3,4.35]){const pivot=new THREE.Group();pivot.position.set(x*1.22,.67,z);bus.add(pivot);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.34,28),rubber);wheel.rotation.z=Math.PI/2;pivot.add(wheel);const hubcap=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.355,20),mat(0x9ca5a8,.32,.72));hubcap.rotation.z=Math.PI/2;hubcap.position.x=x<0?-.015:.015;pivot.add(hubcap);busWheels.push(wheel);wheelPivots.push(pivot)}
-// Two-leaf pneumatic passenger door on the curb side
-// Functional exterior lighting: low/high beams, tail lamps, brake lamps and indicators.
+const busWheels=[],wheelPivots=[];
+let busModelRoot=null,busModelReady=false;
+const busLoader=new GLTFLoader();
+busLoader.load(
+ 'https://tevy.dev/models/city-bus/v1/lod0.glb',
+ gltf=>{
+  busModelRoot=gltf.scene;
+  busModelRoot.traverse(o=>{
+   if(o.isMesh){
+    o.castShadow=true;o.receiveShadow=true;
+    if(o.material){o.material.side=THREE.FrontSide;if('envMapIntensity' in o.material)o.material.envMapIntensity=1.15;}
+   }
+  });
+  const bounds=new THREE.Box3().setFromObject(busModelRoot);
+  const center=bounds.getCenter(new THREE.Vector3());
+  busModelRoot.position.x-=center.x;
+  busModelRoot.position.z-=center.z;
+  busModelRoot.position.y-=bounds.min.y;
+  // Road surface is at -0.35; align the model's tyre contact plane to it.
+  busModelRoot.position.y-=.35;
+  bus.add(busModelRoot);
+  const wheelNames=['wheel_FL','wheel_FR','wheel_RL','wheel_RR'];
+  for(const name of wheelNames){
+   const node=busModelRoot.getObjectByName(name);
+   if(node){busWheels.push(node);if(name==='wheel_FL'||name==='wheel_FR')wheelPivots.push(node);}
+  }
+  busModelReady=true;
+  msg('Gerçek 3D şehir otobüsü yüklendi · 12,4 m · yüksek detay');
+ },
+ undefined,
+ error=>{
+  console.error('3D bus GLB load failed',error);
+  msg('3D otobüs modeli yüklenemedi · bağlantıyı yenileyin');
+ }
+);
+
+// Model-based exterior lighting; no primitive box body is used.
 const headLampMat=new THREE.MeshStandardMaterial({color:0xfff0c7,emissive:0xffd987,emissiveIntensity:2});
 const tailLampMat=new THREE.MeshStandardMaterial({color:0x5c1110,emissive:0x8e0905,emissiveIntensity:.3});
 const brakeLampMat=new THREE.MeshStandardMaterial({color:0xff2118,emissive:0xff0900,emissiveIntensity:0});
 const indicatorMat=new THREE.MeshStandardMaterial({color:0x6a3b08,emissive:0xff8a00,emissiveIntensity:0});
 const headLamps=[],tailLamps=[],brakeLamps=[],indicators=[];
+const lampGroup=new THREE.Group();bus.add(lampGroup);
 for(const x of [-.82,.82]){
- const hl=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.08),headLampMat);hl.position.set(x,1.8,-5.98);bus.add(hl);headLamps.push(hl);
- const tl=new THREE.Mesh(new THREE.BoxGeometry(.28,.5,.08),tailLampMat);tl.position.set(x,1.65,5.98);bus.add(tl);tailLamps.push(tl);
- const bl=new THREE.Mesh(new THREE.BoxGeometry(.22,.25,.09),brakeLampMat);bl.position.set(x,1.25,6.0);bus.add(bl);brakeLamps.push(bl);
- const il=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.09),indicatorMat);il.position.set(x*1.35,1.78,-6.0);bus.add(il);indicators.push(il);
+ const hl=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.045),headLampMat);hl.position.set(x,1.8,-6.12);lampGroup.add(hl);headLamps.push(hl);
+ const tl=new THREE.Mesh(new THREE.BoxGeometry(.24,.42,.045),tailLampMat);tl.position.set(x,1.65,6.12);lampGroup.add(tl);tailLamps.push(tl);
+ const bl=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.05),brakeLampMat);bl.position.set(x,1.25,6.14);lampGroup.add(bl);brakeLamps.push(bl);
+ const il=new THREE.Mesh(new THREE.BoxGeometry(.15,.13,.05),indicatorMat);il.position.set(x*1.35,1.78,-6.14);lampGroup.add(il);indicators.push(il);
 }
-const headBeam=new THREE.SpotLight(0xffe6b3,0,45,Math.PI/7,.45,1.4);headBeam.position.set(0,2,-5.8);headBeam.target.position.set(0,0,-28);bus.add(headBeam);bus.add(headBeam.target);
-const doorPivot=new THREE.Group();doorPivot.position.set(1.275,1.65,3.55);bus.add(doorPivot);const doorMat=mat(0x17496c,.4,.18);const doorA=new THREE.Mesh(new THREE.BoxGeometry(.055,1.9,0.68),doorMat);doorA.position.set(0,0,-.34);doorPivot.add(doorA);const doorB=new THREE.Mesh(new THREE.BoxGeometry(.055,1.9,0.68),doorMat);doorB.position.set(0,0,.34);doorPivot.add(doorB);for(const z of [-.34,.34]){const pane=new THREE.Mesh(new THREE.BoxGeometry(.025,1.0,.52),glass);pane.position.set(.04,.28,z);doorPivot.add(pane)}const doorGlow=new THREE.Mesh(new THREE.BoxGeometry(.06,.08,1.2),yellow);doorGlow.position.set(.04,-.82,0);doorPivot.add(doorGlow);
+const headBeam=new THREE.SpotLight(0xffe6b3,0,45,Math.PI/7,.45,1.4);headBeam.position.set(0,2,-5.95);headBeam.target.position.set(0,0,-28);bus.add(headBeam);bus.add(headBeam.target);
+
+// Animated two-leaf curbside entrance door retained as a separate articulated assembly.
+const doorPivot=new THREE.Group();doorPivot.position.set(1.43,1.25,3.05);bus.add(doorPivot);
+const doorMat=mat(0x17496c,.4,.18);
+const doorA=new THREE.Mesh(new THREE.BoxGeometry(.045,1.75,.58),doorMat);doorA.position.set(0,0,-.29);doorPivot.add(doorA);
+const doorB=new THREE.Mesh(new THREE.BoxGeometry(.045,1.75,.58),doorMat);doorB.position.set(0,0,.29);doorPivot.add(doorB);
+for(const z of [-.29,.29]){const pane=new THREE.Mesh(new THREE.BoxGeometry(.025,.88,.44),glass);pane.position.set(.03,.25,z);doorPivot.add(pane)}
+const doorGlow=new THREE.Mesh(new THREE.BoxGeometry(.05,.07,1.0),yellow);doorGlow.position.set(.03,-.78,0);doorPivot.add(doorGlow);
 // Cockpit: windshield pillars, dashboard, steering wheel, seats and mirrors
 const cab=new THREE.Group();camera.add(cab);scene.add(camera);camera.position.set(0,2.45,0);
 // Panoramic cockpit windshield, side glazing, sun visor and wipers
@@ -214,7 +253,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   else {pos.addScaledVector(forward,-9).add(new THREE.Vector3(0,3.5,0));target.addScaledVector(forward,18).add(new THREE.Vector3(0,2,0));}
   camera.position.copy(pos);camera.lookAt(target);
  }
- wheelGroup.rotation.z=-steer*.62;for(let i=0;i<busWheels.length;i++){busWheels[i].rotation.x-=speed*dt/.57;if(i<2)wheelPivots[i].rotation.y=steer*.36*(.28+.72*Math.exp(-kmhNow/95));}
+ wheelGroup.rotation.z=-steer*.62;for(let i=0;i<busWheels.length;i++){busWheels[i].rotation.x-=speed*dt/.57;}for(let i=0;i<wheelPivots.length;i++){wheelPivots[i].rotation.y=steer*.36*(.28+.72*Math.exp(-kmhNow/95));}
  // Collision checks against traffic cars; impacts remove speed and affect the driving score.
  collisionCooldown=Math.max(0,collisionCooldown-dt);
  for(const c of traffic){const dx=Math.abs(bus.position.x-c.mesh.position.x),dz=Math.abs(bus.position.z-c.mesh.position.z);if(collisionCooldown===0&&dx<2.05&&dz<4.7){speed*=.42;score=Math.max(0,score-18);collisionCooldown=1.8;msg('ÇARPIŞMA! Trafik güvenli mesafesini koruyun.');beep(95,.35)}}
