@@ -67,8 +67,8 @@ const traffic=[];for(let i=0;i<18;i++){const side=i%2?1:-1;const car=makeCar([0x
 const bus=new THREE.Group();scene.add(bus);
 const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.48,1.15,11.8),busBlue);chassis.position.y=1.65;chassis.castShadow=true;bus.add(chassis);
 const lower=new THREE.Mesh(new THREE.BoxGeometry(2.52,.62,11.9),yellow);lower.position.y=1.12;bus.add(lower);
-const frontGlass=new THREE.Mesh(new THREE.BoxGeometry(2.22,1.45,.08),glass);frontGlass.position.set(0,2.75,5.92);bus.add(frontGlass);
-const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(2.15,1.25,.08),glass);rearGlass.position.set(0,2.75,-5.95);bus.add(rearGlass);
+const frontGlass=new THREE.Mesh(new THREE.BoxGeometry(2.22,1.45,.08),glass);frontGlass.position.set(0,2.75,-5.92);bus.add(frontGlass);
+const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(2.15,1.25,.08),glass);rearGlass.position.set(0,2.75,5.95);bus.add(rearGlass);
 for(const side of [-1,1]){const pane=new THREE.Mesh(new THREE.BoxGeometry(.05,1.05,9.3),glass);pane.position.set(side*1.245,2.72,-.1);bus.add(pane);for(let z=-4.5;z<5;z+=2.2){const frame=new THREE.Mesh(new THREE.BoxGeometry(.09,1.3,.09),dark);frame.position.set(side*1.27,2.7,z);bus.add(frame)}}
 for(const x of [-.9,.9])for(const z of [-4.3,4.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.34,20),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.22,.67,z);bus.add(wheel)}
 // Cockpit: windshield pillars, dashboard, steering wheel, seats and mirrors
