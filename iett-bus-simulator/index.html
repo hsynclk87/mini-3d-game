@@ -455,9 +455,14 @@ async function loadBus(){
   const loader=new GLTFLoader();
   loader.setKTX2Loader(ktx2);
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const gltf=await new Promise((resolve,reject)=>loader.load(
-   'https://tevy.dev/models/non-step-city-bus/v1/lod0.glb',resolve,undefined,reject
-  ));
+  let gltf;
+  try{
+   gltf=await loader.loadAsync('https://tevy.dev/models/non-step-city-bus/v1/lod0.glb');
+  }catch(primaryError){
+   console.warn('Üç kapılı otobüs modeli yüklenemedi, yedek modele geçiliyor:',primaryError);
+   loading.innerHTML='<div><b>Yedek otobüs modeli yükleniyor</b><small>Bağlantı tekrar deneniyor…</small></div>';
+   gltf=await loader.loadAsync('https://tevy.dev/models/city-bus/v1/lod0.glb');
+  }
   busRoot=gltf.scene;
   busRoot.traverse(o=>{
    if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
