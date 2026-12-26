@@ -157,10 +157,10 @@ function animateDoors(dt){
    node.rotation.copy(rest.rotation);
    if(d.index===0){
     // Ön kapı: iki kanat dışa doğru katlanır.
-    node.rotation.y=rest.rotation.y+(i===0?1:-1)*1.12*d.current;
+    node.rotation.y=rest.rotation.y+(i===0?1:-1)*1.48*d.current;
    }else{
     // Orta ve arka kapılar: modelin kendi sürgülü kapı grupları yana kayar.
-    node.position.z=rest.position.z+(d.index===1?-.52:.52)*d.current;
+    node.position.z=rest.position.z+(d.index===1?-0.95:0.95)*d.current;
    }
   });
  }
