@@ -106,7 +106,7 @@ function loadDriver(loader,bounds){
   // Otobüsün önü +Z yönünde. Şoför ön aksın/kokpitin üzerine,
   // sürüş yönüne bakacak şekilde yerleştirilir.
   driverRoot.rotation.set(0,0,0);
-  const seatX=0.56;
+  const seatX=-0.56;
   const seatFloorY=0.58;
   const cockpitZ=4.95;
   driverRoot.position.set(
@@ -170,7 +170,7 @@ let originalTarget=new THREE.Vector3(0,1.5,0);
 function setView(view){
  if(!busRoot)return;
  const p={
-  front:[0,4,22],frontleft:[17,7.5,19],side:[23,5,0],rear:[0,4,-22],top:[0,25,1]
+  front:[0,4,22],frontleft:[17,7.5,19],side:[-23,5,0],rear:[0,4,-22],top:[0,25,1]
  }[view];
  camera.position.set(...p);controls.target.copy(originalTarget);controls.update();
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
@@ -200,6 +200,8 @@ async function loadBus(){
   const size=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
   busRoot.position.x-=center.x;busRoot.position.z-=center.z;busRoot.position.y-=bounds.min.y;
+  // Yolcu kapılarını Türkiye'deki sağ kapı tarafına al; otobüsün ön-arka yönü değişmez.
+  busRoot.scale.x=-1;
   scene.add(busRoot);
   // Yolcu kabinini kapılar açıldığında okunabilir kılmak için yumuşak iç aydınlatma.
   const cabinLights=[];
