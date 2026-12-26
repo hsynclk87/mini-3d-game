@@ -195,6 +195,7 @@ function updateDrive(dt){
   const maxRoadWheelAngle=THREE.MathUtils.lerp(.43,.25,speedRatio);
   const roadWheelAngle=drive.steer*maxRoadWheelAngle;
   drive.frontSteerPivots.forEach(p=>{p.rotation.y=-roadWheelAngle;});
+  if(driverWheel)driverWheel.rotation.z=-drive.steer*.68;
   const oldX=busRoot.position.x,oldZ=busRoot.position.z;
   const oldYaw=busRoot.rotation.y;
   drive.yawRate=drive.speed/drive.wheelbase*Math.tan(roadWheelAngle);
@@ -483,7 +484,7 @@ async function loadBus(){
     if(!parentHasWheel){
      const box=new THREE.Box3().setFromObject(o);
      const center=busRoot.worldToLocal(box.getCenter(new THREE.Vector3()).clone());
-     if(center.y<size.y*.48)wheelCandidates.push({node:o,center,box});
+     if(center.y<size.y*.36)wheelCandidates.push({node:o,center,box});
     }
    }
   });
