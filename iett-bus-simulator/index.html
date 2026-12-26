@@ -3,13 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta name="theme-color" content="#090d12">
-<title>3D Proje</title>
+<meta name="theme-color" content="#a9c5d8">
+<title>Tofaş Şahin - 3D Modelleme Alanı</title>
 <style>
-*{box-sizing:border-box}
-html,body{width:100%;height:100%;margin:0;overflow:hidden}
-body{background:#090d12}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#a9c5d8;font-family:Arial,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:16px;top:16px;padding:10px 13px;border-radius:8px;background:#101820d9;color:#fff;font-size:13px;line-height:1.5;pointer-events:none}
+.help{position:fixed;right:16px;bottom:14px;padding:9px 12px;border-radius:8px;background:#101820c9;color:#fff;font-size:12px;pointer-events:none}
+#error{display:none;position:fixed;inset:0;place-items:center;background:#090d12;color:#fff;padding:24px;text-align:center}
 </style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
-<body></body>
+<body>
+<canvas id="scene"></canvas>
+<div class="hud">3D MODELLEME ALANI<br>Tofaş Şahin · Düz arazi prototipi</div>
+<div class="help">Sol tuş: döndür · Tekerlek: yakınlaştır · Sağ tuş: kaydır</div>
+<div id="error">3D motor yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+try {
+ const canvas=document.querySelector('#scene');
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.15;
+
+ const scene=new THREE.Scene();
+ scene.background=new THREE.Color(0xb9d2e2);
+ scene.fog=new THREE.Fog(0xb9d2e2,65,190);
+ const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500);
+ camera.position.set(8,5.2,9);
+ const controls=new OrbitControls(camera,renderer.domElement);
+ controls.target.set(0,1,0);controls.enableDamping=true;controls.dampingFactor=.06;
+ controls.maxPolarAngle=Math.PI*.48;controls.minDistance=4;controls.maxDistance=35;
+
+ scene.add(new THREE.HemisphereLight(0xe8f5ff,0x69734d,2.1));
+ const sun=new THREE.DirectionalLight(0xfff1d6,3.2);
+ sun.position.set(-8,14,7);sun.castShadow=true;
+ sun.shadow.mapSize.set(2048,2048);
+ sun.shadow.camera.left=-25;sun.shadow.camera.right=25;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;
+ scene.add(sun);
+
+ // Düz, boş arazi
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({color:0x718b55,roughness:1}));
+ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const grid=new THREE.GridHelper(100,100,0x43583b,0x60764f);
+ grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.18;scene.add(grid);
+
+ // Araç prototipi: gerçek Şahin GLB modeliyle değiştirilecek temel gövde/ölçek.
+ const car=new THREE.Group();scene.add(car);
+ const paint=new THREE.MeshStandardMaterial({color:0x9d1720,metalness:.48,roughness:.32});
+ const dark=new THREE.MeshStandardMaterial({color:0x171b20,metalness:.15,roughness:.62});
+ const glass=new THREE.MeshStandardMaterial({color:0x263e4b,metalness:.25,roughness:.16});
+ const chrome=new THREE.MeshStandardMaterial({color:0xb8c0c3,metalness:.85,roughness:.22});
+ const lamp=new THREE.MeshStandardMaterial({color:0xf4e8c5,emissive:0x44351b});
+ function box(parent,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+ // Approximate 1990s boxy sedan proportions, 4.3m x 1.65m x 1.42m
+ box(car,1.72,.48,4.22,paint,0,.68,0);
+ box(car,1.66,.52,2.05,paint,0,1.12,-.12);
+ // bonnet and boot
+ box(car,1.68,.22,1.05,paint,0,.99,1.48);
+ box(car,1.68,.24,.82,paint,0,.99,-1.69);
+ // cabin roof and pillars
+ box(car,1.48,.12,1.88,paint,0,1.72,-.12);
+ for(const x of [-.76,.76]){
+  for(const z of [-.91,.73]){const p=box(car,.075,.68,.09,paint,x,1.43,z);p.rotation.x=z<0?-.12:.12}
+ }
+ // window panels
+ box(car,1.51,.48,.035,glass,0,1.43,-1.04);
+ box(car,1.51,.48,.035,glass,0,1.43,.83);
+ for(const x of [-.84,.84]){
+  box(car,.025,.42,.86,glass,x,1.43,-.1);
+  box(car,.045,.045,1.92,dark,x,1.73,-.12);
+ }
+ // bumpers and grille
+ box(car,1.78,.16,.12,dark,0,.56,2.13);
+ box(car,1.78,.16,.12,dark,0,.56,-2.13);
+ box(car,.72,.22,.035,dark,0,.82,2.13);
+ box(car,.42,.12,.04,chrome,0,.82,2.16);
+ for(const x of [-.59,.59]){
+  box(car,.36,.25,.07,lamp,x,.84,2.15);
+  box(car,.34,.12,.06,chrome,x,.58,2.15);
+ }
+ // mirrors and handles
+ for(const x of [-.91,.91]){
+  box(car,.13,.09,.18,paint,x,1.42,.65);
+  for(const z of [-.58,.22])box(car,.035,.045,.13,chrome,x,1.12,z);
+ }
+ // Wheels with visible tire and hub, axis along X
+ const wheels=[];
+ const tireMat=new THREE.MeshStandardMaterial({color:0x151719,roughness:.92});
+ const hubMat=new THREE.MeshStandardMaterial({color:0xadb4b7,metalness:.8,roughness:.28});
+ for(const x of [-.89,.89])for(const z of [-1.34,1.34]){
+  const wheel=new THREE.Group();wheel.position.set(x,.48,z);car.add(wheel);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.22,32),tireMat);t.rotation.z=Math.PI/2;t.castShadow=true;wheel.add(t);
+  const h=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.235,24),hubMat);h.rotation.z=Math.PI/2;wheel.add(h);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;const spoke=box(wheel,.025,.25,.035,chrome,Math.sign(x)*.13,Math.cos(a)*.11,Math.sin(a)*.11);spoke.rotation.x=a}
+  wheels.push(wheel);
+ }
+ // Car grounded, centered on the flat terrain
+ car.position.y=0;car.rotation.y=0;
+
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))}
+ addEventListener('resize',resize);
+ renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+} catch(e){console.error(e);document.querySelector('#error').style.display='grid'}
+</script>
+</body>
 </html>
