@@ -478,7 +478,9 @@ async function loadBus(){
   // Yolcu kapılarını Türkiye'deki sağ kapı tarafına al; otobüsün ön-arka yönü değişmez.
   busRoot.scale.x=-1;
   scene.add(busRoot);
-  buildVehicleLights(size);
+  // Farları gizlemek için kullanılan eski boyut sezgiseli gövde parçalarını da saklayabiliyordu.
+  // Modelin tüm gerçek geometri parçalarını görünür tut; far ekleme/gizleme yapma.
+  busRoot.traverse(o=>{if(o.isMesh)o.visible=true;});
   // Gerçek tekerlek düğümlerini bul ve ön aks tekerleklerini
   // kendi merkezlerinde dönebilen direksiyon pivotlarına bağla.
   const wheelCandidates=[];
