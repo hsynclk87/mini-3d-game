@@ -136,43 +136,59 @@ function makeLampMaterial(color,emissive,intensity){
  return new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:intensity,metalness:.25,roughness:.22});
 }
 function buildVehicleLights(size){
- const frontZ=size.z/2+.018,rearZ=-size.z/2-.018;
+ const bodyMeshes=[];
+ busRoot.traverse(o=>{if(o.isMesh)bodyMeshes.push(o);});
+ busRoot.updateMatrixWorld(true);
+ const raycaster=new THREE.Raycaster();
+ function bodySurfaceZ(x,y,front){
+  const localOrigin=new THREE.Vector3(x,y,front?size.z/2+5:-size.z/2-5);
+  const origin=busRoot.localToWorld(localOrigin.clone());
+  const localDirection=new THREE.Vector3(0,0,front?-1:1);
+  const direction=busRoot.localToWorld(localDirection.clone()).sub(busRoot.localToWorld(new THREE.Vector3(0,0,0))).normalize();
+  raycaster.set(origin,direction);
+  const hits=raycaster.intersectObjects(bodyMeshes,false);
+  if(!hits.length)return front?size.z/2:-size.z/2;
+  return busRoot.worldToLocal(hits[0].point.clone()).z;
+ }
  const lampY=size.y*.57, lampX=size.x*.34;
  const dark=makeLampMaterial(0x101820,0x03070b,.2);
  const xenon=makeLampMaterial(0xdceeff,0xd7edff,3.8);
  const drl=makeLampMaterial(0xf4fbff,0xd9efff,2.4);
- const red=makeLampMaterial(0x690d13,0x2a0003,.35);
  const redGlow=makeLampMaterial(0xff202c,0xff0712,2.2);
  const tailRed=makeLampMaterial(0xb5101c,0x710009,1.1);
  for(const side of [-1,1]){
   const x=side*lampX;
-  // Ön far: siyah optik yuva, projektör merceği ve beyaz gündüz LED şeridi.
-  const housing=new THREE.Mesh(new THREE.BoxGeometry(size.x*.19,.34,.105),dark);
-  housing.position.set(x,lampY,frontZ);busRoot.add(housing);
-  const bezel=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,10,32),makeLampMaterial(0x9caab5,0x202830,.25));
-  bezel.position.set(x,lampY,frontZ+.064);busRoot.add(bezel);
+  // Far yuvaları gövde yüzeyine ışın iz düşümüyle oturtulur.
+  const frontZ=bodySurfaceZ(x,lampY,true);
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(size.x*.19,.34,.055),dark);
+  housing.position.set(x,lampY,frontZ+.012);busRoot.add(housing);
+  const bezel=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,10,32),makeLampMaterial(0x9caab5,0x202830,.25));
+  bezel.position.set(x,lampY,frontZ+.045);busRoot.add(bezel);
   const projector=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),xenon);
-  projector.scale.set(.082,.082,.035);projector.position.set(x,lampY,frontZ+.075);busRoot.add(projector);
-  const strip=new THREE.Mesh(new THREE.BoxGeometry(size.x*.145,.025,.025),drl);
-  strip.position.set(x,lampY-.125,frontZ+.075);busRoot.add(strip);
+  projector.scale.set(.082,.082,.026);projector.position.set(x,lampY,frontZ+.052);busRoot.add(projector);
+  const strip=new THREE.Mesh(new THREE.BoxGeometry(size.x*.145,.025,.018),drl);
+  strip.position.set(x,lampY-.125,frontZ+.05);busRoot.add(strip);
   const spot=new THREE.SpotLight(0xd9eaff,0,Math.max(20,size.z*1.6),Math.PI/7,.38,1.25);
-  spot.position.set(x,lampY,frontZ+.14);
+  spot.position.set(x,lampY,frontZ+.12);
   const target=new THREE.Object3D();target.position.set(x,lampY-.25,frontZ+size.z*.65);
   busRoot.add(spot);busRoot.add(target);spot.target=target;headlampSpots.push(spot);
   headlampEmitters.push(projector.material,strip.material);
-  // Arka stop grubu: kırmızı dış lens, parlak fren bölümü ve konum lambası.
+  // Arka stoplar da arka kaporta yüzeyine yerleştirilir.
   const rx=side*size.x*.37, ry=size.y*.68;
-  const rearHousing=new THREE.Mesh(new THREE.BoxGeometry(size.x*.115,.62,.10),dark);
-  rearHousing.position.set(rx,ry,rearZ);busRoot.add(rearHousing);
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(size.x*.075,.48,.035),tailRed);
-  tail.position.set(rx,ry,rearZ-.065);busRoot.add(tail);tailEmitters.push(tail.material);
-  const brake=new THREE.Mesh(new THREE.BoxGeometry(size.x*.065,.19,.04),redGlow);
-  brake.position.set(rx,ry-.08,rearZ-.09);busRoot.add(brake);brakeEmitters.push(brake.material);
+  const rearZ=bodySurfaceZ(rx,ry,false);
+  const rearHousing=new THREE.Mesh(new THREE.BoxGeometry(size.x*.115,.62,.055),dark);
+  rearHousing.position.set(rx,ry,rearZ-.012);busRoot.add(rearHousing);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(size.x*.075,.48,.025),tailRed);
+  tail.position.set(rx,ry,rearZ-.045);busRoot.add(tail);tailEmitters.push(tail.material);
+  const brake=new THREE.Mesh(new THREE.BoxGeometry(size.x*.065,.19,.025),redGlow);
+  brake.position.set(rx,ry-.08,rearZ-.06);busRoot.add(brake);brakeEmitters.push(brake.material);
   const brakeLight=new THREE.PointLight(0xff1422,0,2.2,2);
-  brakeLight.position.set(rx,ry-.08,rearZ-.22);busRoot.add(brakeLight);brakeEmitters.push(brakeLight);
+  brakeLight.position.set(rx,ry-.08,rearZ-.18);busRoot.add(brakeLight);brakeEmitters.push(brakeLight);
  }
- const centerStop=new THREE.Mesh(new THREE.BoxGeometry(size.x*.18,.075,.035),redGlow);
- centerStop.position.set(0,size.y*.86,rearZ-.07);busRoot.add(centerStop);brakeEmitters.push(centerStop.material);
+ const centerY=size.y*.86;
+ const centerRearZ=bodySurfaceZ(0,centerY,false);
+ const centerStop=new THREE.Mesh(new THREE.BoxGeometry(size.x*.18,.075,.025),redGlow);
+ centerStop.position.set(0,centerY,centerRearZ-.045);busRoot.add(centerStop);brakeEmitters.push(centerStop.material);
  const xenonButton=document.getElementById('xenonToggle');
  xenonButton.addEventListener('click',()=>{
   xenonOn=!xenonOn;
@@ -191,7 +207,6 @@ function buildVehicleLights(size){
    else item.emissiveIntensity=brakeOn?5.5:0;
   });
  });
- // Xenon farlar ilk açılışta yanar; stop lambaları normal kuyruk ışığı seviyesinde kalır.
  headlampSpots.forEach(l=>l.intensity=5.5);
  tailEmitters.forEach(m=>m.emissiveIntensity=1.1);
 }
