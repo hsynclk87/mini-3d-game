@@ -128,7 +128,22 @@ function buildBusDoors(gltf){
  const names=[['door_front_a','door_front_b'],['door_mid'],['door_rear']];
  names.forEach((nodeNames,index)=>{
   const nodes=nodeNames.map(name=>busRoot.getObjectByName(name)).filter(Boolean);
-  const d={index,nodes,rest:nodes.map(n=>({position:n.position.clone(),rotation:n.rotation.clone()})),current:0,target:0};
+  // Kapı kanatlarının kendi alt gri kaplaması açıklığı kirletmesin:
+  // yalnızca bu hareketli kapı gruplarının materyalleri ayrılır ve açılırken saydamlaşır.
+  const doorMaterials=[];
+  nodes.forEach(root=>root.traverse(o=>{
+   if(!o.isMesh)return;
+   const originals=Array.isArray(o.material)?o.material:[o.material];
+   const clones=originals.map(m=>{
+    const copy=m.clone();
+    copy.transparent=true;
+    copy.depthWrite=false;
+    return copy;
+   });
+   o.material=Array.isArray(o.material)?clones:clones[0];
+   doorMaterials.push(...clones);
+  }));
+  const d={index,nodes,rest:nodes.map(n=>({position:n.position.clone(),rotation:n.rotation.clone()})),doorMaterials,current:0,target:0};
   busDoors.push(d);
   if(!nodes.length)console.warn('Native bus door nodes missing:',nodeNames);
  });
@@ -151,6 +166,10 @@ function refreshDoorLabels(){
 function animateDoors(dt){
  for(const d of busDoors){
   d.current=THREE.MathUtils.damp(d.current,d.target,2.8,dt);
+  // Kapı açıldıkça kanat ve alt kaplama birlikte kaybolur; açıklıkta yalnızca
+  // otobüsün gerçek iç mekânı (koltuklar, zemin ve tutamaklar) görünür.
+  const doorOpacity=1-d.current;
+  d.doorMaterials.forEach(m=>{m.opacity=doorOpacity;m.needsUpdate=true;});
   d.nodes.forEach((node,i)=>{
    const rest=d.rest[i];
    node.position.copy(rest.position);
