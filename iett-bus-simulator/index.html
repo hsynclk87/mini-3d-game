@@ -123,49 +123,6 @@ function loadDriver(loader,bounds){
   loading.innerHTML='<div><b>Şoför modeli yüklenemedi</b><small>Yerel GLB dosyası bulunamadı veya okunamadı. Otobüs modeli çalışır durumda.</small></div>';
  });
 }
-function cutDoorApertures(root){
- // Otobüs gövdesindeki kapı hizasına denk gelen dış yan sac üçgenlerini kaldır.
- // Böylece açılan camın arkasında ikinci, sabit ve opak bir gövde duvarı kalmaz.
- root.updateMatrixWorld(true);
- const doorZ=[4.15,.05,-4.15];
- const aperture={x:-1.20,yMin:.27,yMax:2.24,halfZ:.585};
- let removed=0;
- root.traverse(mesh=>{
-  if(!mesh.isMesh||!mesh.geometry||Array.isArray(mesh.material))return;
-  const source=mesh.geometry;
-  if(!source.attributes.position)return;
-  const geometry=source.index?source.toNonIndexed():source.clone();
-  const pos=geometry.attributes.position;
-  const kept=[];
-  const p=new THREE.Vector3();
-  for(let i=0;i<pos.count;i+=3){
-   let cx=0,cy=0,cz=0,allOuter=true;
-   const tri=[];
-   for(let j=0;j<3;j++){
-    p.fromBufferAttribute(pos,i+j).applyMatrix4(mesh.matrixWorld);
-    root.worldToLocal(p);
-    tri.push(p.clone());cx+=p.x/3;cy+=p.y/3;cz+=p.z/3;
-    if(p.x>aperture.x)allOuter=false;
-   }
-   const inDoor=allOuter&&cx<aperture.x&&cy>aperture.yMin&&cy<aperture.yMax&&doorZ.some(z=>Math.abs(cz-z)<aperture.halfZ);
-   if(inDoor){removed++;continue;}
-   for(let j=0;j<3;j++)kept.push(i+j);
-  }
-  if(removed===0||kept.length===pos.count)return;
-  const out=new THREE.BufferGeometry();
-  for(const [name,attr] of Object.entries(geometry.attributes)){
-   const arr=new attr.array.constructor(kept.length*attr.itemSize);
-   for(let n=0;n<kept.length;n++){
-    const src=kept[n]*attr.itemSize;
-    for(let k=0;k<attr.itemSize;k++)arr[n*attr.itemSize+k]=attr.array[src+k];
-   }
-   out.setAttribute(name,new THREE.BufferAttribute(arr,attr.itemSize,attr.normalized));
-  }
-  if(geometry.getAttribute('position'))out.computeBoundingSphere();
-  mesh.geometry=out;
- });
- console.info('Door body triangles removed:',removed);
-}
 function buildBusDoors(){
  // Kapı kasaları gövde yüzeyine sıfır oturur; bağımsız kapı/kapı kasası görünümü kaldırıldı.
  const rubber=new THREE.MeshStandardMaterial({color:0x10171c,roughness:.88});
