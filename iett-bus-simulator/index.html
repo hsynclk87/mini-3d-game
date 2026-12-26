@@ -33,7 +33,7 @@ button{pointer-events:auto;background:#263a43;color:#f4f7f8;border:1px solid #60
  <div id="mini" class="glass">HIZ LİMİTİ <b id="limit">50</b> km/sa<br>SONRAKİ DURAK <b id="nextStop">Terminal</b></div>
  <div id="left" class="glass"><label>GAZ</label><b id="thVal">0%</b><input id="throttle" type="range" min="0" max="100" value="0"><button id="ignition">KONTAK</button></div>
  <div id="right" class="glass"><label>FREN</label><b id="brVal">0%</b><input id="brake" type="range" min="0" max="100" value="0"><button id="hazard" class="red">DÖRTLÜ</button></div>
- <div id="cameraModes" class="glass"><button data-cam="cockpit" class="active">KOKPİT</button><button data-cam="chase">TAKİP</button><button data-cam="front">ÖN</button><button data-cam="side">YAN</button><button data-cam="rear">ARKA</button></div>
+ <div id="cameraModes" class="glass"><button data-cam="cockpit">KOKPİT</button><button data-cam="chase" class="active">TAKİP</button><button data-cam="front">ÖN</button><button data-cam="side">YAN</button><button data-cam="rear">ARKA</button></div>
  <div id="controls" class="glass"><button id="door">KAPILAR</button><button id="gearD" class="active">D</button><button id="gearN">N</button><button id="gearR">R</button><button id="retarder">RETARDER 0</button><button id="horn">KORNA</button></div>
  <div id="systems" class="glass">ABS <b id="absState">HAZIR</b><br>FREN <b id="brakeState">SERBEST</b><br>KAPILAR <b id="doorState">KAPALI</b></div>
  <div id="steerPad"><button id="steerL">◀</button><button id="steerR">▶</button></div><div id="dashScreen">HAT 500T · SEFER SİSTEMİ AKTİF</div>
@@ -202,7 +202,7 @@ $('horn').onclick=()=>beep(420,.22);
 let audio=null;function beep(freq,duration){try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type='sawtooth';g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch(e){}}
 $('start').onclick=()=>{$('help').style.display='none';started=true;engine=true;$('ignition').textContent='MOTOR AÇIK';$('ignition').classList.add('active');setGear('D');msg('Motor çalıştı. Freni bırakıp gaz vererek hareket edin. İlk durak: Sanayi Sitesi');beep(160,.35)};
 const keys={};$('steerL').onpointerdown=()=>keys.a=true;$('steerL').onpointerup=$('steerL').onpointerleave=()=>keys.a=false;$('steerR').onpointerdown=()=>keys.d=true;$('steerR').onpointerup=$('steerR').onpointerleave=()=>keys.d=false;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='c'){const modes=['cockpit','chase','front','side','rear'];setCameraMode(modes[(modes.indexOf(cameraMode)+1)%modes.length])}if(e.key.toLowerCase()==='q')turnSignal=turnSignal===-1?0:-1;if(e.key.toLowerCase()==='r')turnSignal=turnSignal===1?0:1;if(e.key==='1')setGear('D');if(e.key==='2')setGear('N');if(e.key==='3')setGear('R');if(e.key.toLowerCase()==='e')$('door').click();if(e.code==='Space')$('horn').click()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let cameraMode='cockpit';let dragging=false,lastX=0,lastY=0;
+let cameraMode='chase';let dragging=false,lastX=0,lastY=0;
 function setCameraMode(mode){
  cameraMode=mode;viewYaw=0;viewPitch=0;
  document.querySelectorAll('#cameraModes button').forEach(b=>b.classList.toggle('active',b.dataset.cam===mode));
@@ -277,7 +277,19 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const next=stopObjects[activeStop];if(next){const remaining=next.distance-dist;$('nextStop').textContent=next.name;if(remaining<45&&remaining>-15){if(kmh<1.5){stopHold+=dt;if(stopHold>1.3&&!doors){msg('Durak çizgisinde durdunuz. Kapıları açın.');}if(doors&&stopHold>2&&!next.done){passengers+=Math.floor(8+Math.random()*13);next.done=true;msg(next.name+' — yolcu alındı. Kapıları kapatıp devam edin.');}if(next.done&&!doors&&stopHold>3){activeStop++;stopHold=0;}}else{stopHold=0;if(remaining<15)msg('DURAK YAKLAŞIYOR — yavaşlayın ve çizgide durun')}}}
  if(doors&&Math.abs(speed)>.15){doors=false;$('door').classList.remove('active');$('door').textContent='KAPILAR';msg('Hareket halinde kapı kilidi devreye girdi')}
  if(dist>1250){started=false;$('help').style.display='block';$('help').innerHTML='<h1>SEFER TAMAMLANDI</h1><p>Merkez Terminal güzergâhına ulaştınız.</p><p>Sefer puanı: '+Math.round(score)+'/100 · Yolcu: '+passengers+'</p><button onclick="location.reload()">YENİ SEFER</button>'}
- }else{camera.position.set(0,2.45,0);camera.rotation.set(0,0,0)}
+ }else{
+  const forward=new THREE.Vector3(Math.sin(heading),0,-Math.cos(heading));
+  const right=new THREE.Vector3(Math.cos(heading),0,Math.sin(heading));
+  const pos=new THREE.Vector3(bus.position.x,0,bus.position.z),target=pos.clone();
+  if(cameraMode==='cockpit'){camera.position.set(bus.position.x+Math.sin(heading)*.5,2.45,bus.position.z+1.1);camera.rotation.set(viewPitch,heading+viewYaw,0);}
+  else{
+   if(cameraMode==='chase'){pos.addScaledVector(forward,-15).add(new THREE.Vector3(0,6,0));target.add(new THREE.Vector3(0,2,0));}
+   else if(cameraMode==='front'){pos.addScaledVector(forward,15).add(new THREE.Vector3(0,3.2,0));target.add(new THREE.Vector3(0,2,0));}
+   else if(cameraMode==='side'){pos.addScaledVector(right,13).add(new THREE.Vector3(0,3.5,0));target.add(new THREE.Vector3(0,1.8,0));}
+   else{pos.addScaledVector(forward,-9).add(new THREE.Vector3(0,3.5,0));target.addScaledVector(forward,18).add(new THREE.Vector3(0,2,0));}
+   camera.position.copy(pos);camera.lookAt(target);
+  }
+ }
  // Render the rear-view mirror at 10 fps to balance usefulness and mobile GPU load.
  if(++mirrorFrameCount%6===0){renderer.setRenderTarget(mirrorTarget);renderer.render(scene,mirrorCamera);renderer.setRenderTarget(null)}
  renderer.render(scene,camera)
