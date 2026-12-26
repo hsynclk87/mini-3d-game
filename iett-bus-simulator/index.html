@@ -92,44 +92,46 @@ function buildVisibleBusFallback(){
  for(const z of [-4.25,4.25])for(const x of [-1.31,1.31]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.24,32),rm);w.rotation.z=Math.PI/2;w.position.set(x,.55,z);w.castShadow=true;visual.add(w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.255,24),hm);h.rotation.z=Math.PI/2;h.position.set(x*1.01,.55,z);visual.add(h);}
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.24),new THREE.MeshBasicMaterial({color:0xffc64b}));sign.position.set(0,3,-6.19);visual.add(sign);visual.rotation.y=Math.PI/2;bus.add(visual);fallbackBus=visual;busModelReady=true;msg('Otobüs hazır · yerel 3D yedek model');
 }
-const ktx2Loader=new KTX2Loader();
-ktx2Loader.setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
-ktx2Loader.detectSupport(renderer);
-const busLoader=new GLTFLoader();
-busLoader.setKTX2Loader(ktx2Loader);
-const busLoadTimeout=setTimeout(()=>{if(!busModelReady)buildVisibleBusFallback();},8000);
-busLoader.load(
- 'https://tevy.dev/models/city-bus/v1/lod0.glb',
- gltf=>{
-  clearTimeout(busLoadTimeout);if(fallbackBus){bus.remove(fallbackBus);fallbackBus=null;fallbackAdded=false;}
-  busModelRoot=gltf.scene;
-  busModelRoot.traverse(o=>{
-   if(o.isMesh){
-    o.castShadow=true;o.receiveShadow=true;
-    if(o.material){o.material.side=THREE.FrontSide;if('envMapIntensity' in o.material)o.material.envMapIntensity=1.15;}
+// Show a complete local 3D bus immediately; the detailed GLB replaces it only after successful loading.
+buildVisibleBusFallback();
+try{
+ const ktx2Loader=new KTX2Loader();
+ ktx2Loader.setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
+ ktx2Loader.detectSupport(renderer);
+ const busLoader=new GLTFLoader();
+ busLoader.setKTX2Loader(ktx2Loader);
+ busLoader.load(
+  'https://tevy.dev/models/city-bus/v1/lod0.glb',
+  gltf=>{
+   if(fallbackBus){bus.remove(fallbackBus);fallbackBus=null;fallbackAdded=false;}
+   busModelRoot=gltf.scene;
+   busModelRoot.traverse(o=>{
+    if(o.isMesh){
+     o.castShadow=true;o.receiveShadow=true;
+     if(o.material){o.material.side=THREE.DoubleSide;if('envMapIntensity' in o.material)o.material.envMapIntensity=1.15;}
+    }
+   });
+   const bounds=new THREE.Box3().setFromObject(busModelRoot);
+   const center=bounds.getCenter(new THREE.Vector3());
+   busModelRoot.position.x-=center.x;
+   busModelRoot.position.z-=center.z;
+   busModelRoot.position.y-=bounds.min.y+.35;
+   bus.add(busModelRoot);
+   const wheelNames=['wheel_FL','wheel_FR','wheel_RL','wheel_RR'];
+   for(const name of wheelNames){
+    const node=busModelRoot.getObjectByName(name);
+    if(node){busWheels.push(node);if(name==='wheel_FL'||name==='wheel_FR')wheelPivots.push(node);}
    }
-  });
-  const bounds=new THREE.Box3().setFromObject(busModelRoot);
-  const center=bounds.getCenter(new THREE.Vector3());
-  busModelRoot.position.x-=center.x;
-  busModelRoot.position.z-=center.z;
-  busModelRoot.position.y-=bounds.min.y;
-  // Road surface is at -0.35; align the model's tyre contact plane to it.
-  busModelRoot.position.y-=.35;
-  bus.add(busModelRoot);
-  const wheelNames=['wheel_FL','wheel_FR','wheel_RL','wheel_RR'];
-  for(const name of wheelNames){
-   const node=busModelRoot.getObjectByName(name);
-   if(node){busWheels.push(node);if(name==='wheel_FL'||name==='wheel_FR')wheelPivots.push(node);}
-  }
-  busModelReady=true;
-  msg('Gerçek 3D şehir otobüsü yüklendi · 12,4 m · yüksek detay');
- },
- undefined,
- error=>{
-  clearTimeout(busLoadTimeout);console.error('3D bus GLB load failed',error);buildVisibleBusFallback();
- }
-);
+   busModelReady=true;
+   msg('Detaylı 3D şehir otobüsü yüklendi');
+  },
+  undefined,
+  error=>{console.error('3D bus GLB load failed; local 3D bus remains visible',error);msg('Yerel 3D otobüs gösteriliyor · dış model yüklenemedi');}
+ );
+}catch(error){
+ console.error('3D bus loader initialization failed; local 3D bus remains visible',error);
+ msg('Yerel 3D otobüs gösteriliyor · model bağlantısı kurulamadı');
+}
 
 // Model-based exterior lighting; no primitive box body is used.
 const headLampMat=new THREE.MeshStandardMaterial({color:0xfff0c7,emissive:0xffd987,emissiveIntensity:2});
