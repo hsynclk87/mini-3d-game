@@ -319,20 +319,25 @@ async function loadBusStop(loader){
     mats.forEach(m=>{if(m){m.side=THREE.DoubleSide;if('envMapIntensity'in m)m.envMapIntensity=1.1;}});
    }
   });
-  // Gerçek ölçü referansı: şehir içi durak yaklaşık 2.6 m yüksek,
-  // 4.5 m uzunluk ve 1.6–2.0 m derinlik; yetişkin yolcu 1.68–1.78 m.
+  // Ölçek referansı: kompakt şehir durağı 3.2 m uzunluk × 1.5 m derinlik × 2.2 m yükseklik.
+  // Modelin en-boy oranı korunur; üç eksenden herhangi biri sınırı aşarsa aynı oranda küçültülür.
   stop.updateMatrixWorld(true);
   const rawBounds=new THREE.Box3().setFromObject(stop);
   const rawSize=rawBounds.getSize(new THREE.Vector3());
-  const horizontalLength=Math.max(rawSize.x,rawSize.z);
-  const shelterScale=Math.min(2.6/Math.max(rawSize.y,.001),4.5/Math.max(horizontalLength,.001));
+  const horizontal=[rawSize.x,rawSize.z].sort((a,b)=>b-a);
+  const shelterScale=Math.min(
+   2.2/Math.max(rawSize.y,.001),
+   3.2/Math.max(horizontal[0],.001),
+   1.5/Math.max(horizontal[1],.001)
+  );
   stop.scale.setScalar(shelterScale);
   stop.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(stop);
   const center=bounds.getCenter(new THREE.Vector3());
   stop.position.set(5.15-center.x,-bounds.min.y,8-center.z);
   scene.add(stop);
-  console.info('CC0 bus shelter scaled to real-world proportions',bounds.getSize(new THREE.Vector3()),'scale',shelterScale);
+  const finalShelterSize=bounds.getSize(new THREE.Vector3());
+  console.info('Bus shelter final dimensions (m):',finalShelterSize.x,finalShelterSize.y,finalShelterSize.z,'scale',shelterScale);
  }catch(err){
   console.error('Bus shelter model could not load:',err);
   status.textContent='OTOBÜS YÜKLENDİ · DURAK MODELİ YÜKLENEMEDİ';
@@ -417,23 +422,23 @@ async function loadPassengers(loader){
  addWalker('casualMan',[
   {x:3.35,z:-4.6},{x:3.55,z:-1.5},{x:3.55,z:2.0},{x:3.55,z:5.0},
   {x:4.35,z:7.0},{x:5.35,z:8.2},{x:5.85,z:6.0},{x:4.55,z:3.5}
- ],1.73);
+ ],1.71);
  addWalker('casualWoman',[
   {x:5.45,z:9.8},{x:6.1,z:8.2},{x:6.0,z:6.3},{x:5.15,z:4.8},
   {x:4.45,z:3.0},{x:4.35,z:0.0},{x:4.5,z:-2.5},{x:5.3,z:-4.2}
- ],1.68);
+ ],1.60);
  addWalker('businessMan',[
   {x:4.65,z:-5.2},{x:5.45,z:-3.5},{x:5.6,z:-1.0},{x:5.35,z:1.8},
   {x:4.7,z:4.2},{x:4.1,z:6.2},{x:4.65,z:8.5},{x:5.65,z:9.5}
- ],1.78);
+ ],1.71);
  addWalker('businessWoman',[
   {x:3.25,z:8.8},{x:3.35,z:6.0},{x:3.35,z:3.0},{x:3.35,z:-.5},
   {x:3.35,z:-3.8},{x:4.25,z:-5.5},{x:5.5,z:-4.2},{x:5.8,z:-1.5}
- ],1.68);
+ ],1.60);
  // Kabin içindeki yolcular sabit durur; dışarıdaki yolcular yürüyüş döngüsündedir.
- addPerson('businessWoman',busRoot,-.05,-2.35,0,'Idle',1.68);
- addPerson('casualWoman',busRoot,.05,-.35,0,'Idle',1.68);
- addPerson('casualMan',busRoot,-.05,1.65,0,'Idle',1.73);
+ addPerson('businessWoman',busRoot,-.05,-2.35,0,'Idle',1.60);
+ addPerson('casualWoman',busRoot,.05,-.35,0,'Idle',1.60);
+ addPerson('casualMan',busRoot,-.05,1.65,0,'Idle',1.71);
  const visibleWalkers=passengerActors.filter(a=>a.route).length;
  status.textContent='OTOBÜS · '+visibleWalkers+' YÜRÜYEN YOLCU · 3 KABİN YOLCUSU';
  console.info('Passenger scene ready:',visibleWalkers,'walkers, 3 cabin passengers');
