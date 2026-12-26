@@ -178,11 +178,12 @@ function updateDrive(dt){
  if(keyBrake)drive.brake=1;else if(!document.getElementById('brakePedal').matches(':active'))drive.brake=0;
  const oldSpeed=drive.speed;
  const throttle=drive.throttle,brake=drive.brake;
- const acceleration=throttle*(1.55+1.25*(drive.rpm/2400))-brake*(5.2+drive.speed*.12);
- drive.speed+=acceleration*dt;
- if(!throttle&&!brake)drive.speed-=Math.sign(drive.speed)*Math.min(Math.abs(drive.speed),.10*dt);
- drive.speed=THREE.MathUtils.clamp(drive.speed,-2.5,MAX_BUS_SPEED);
- if(Math.abs(drive.speed)<.025)drive.speed=0;
+ // Gaz tork üretir; fren yalnızca mevcut hızı azaltır, aracı geri vitese geçirmez.
+ if(throttle>0)drive.speed+=throttle*(1.55+1.25*(drive.rpm/2400))*dt;
+ if(brake>0&&drive.speed>0)drive.speed=Math.max(0,drive.speed-(5.2+drive.speed*.12)*brake*dt);
+ if(!throttle&&!brake&&drive.speed>0)drive.speed=Math.max(0,drive.speed-.10*dt);
+ drive.speed=THREE.MathUtils.clamp(drive.speed,0,MAX_BUS_SPEED);
+ if(drive.speed<.025)drive.speed=0;
  const targetRpm=650+throttle*1500+Math.min(Math.abs(drive.speed)/MAX_BUS_SPEED,1)*330;
  drive.rpm=THREE.MathUtils.damp(drive.rpm,targetRpm,throttle?2.0:3.4,dt);
  const dz=drive.speed*dt;
