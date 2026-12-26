@@ -90,7 +90,7 @@ function buildVisibleBusFallback(){
  const front=new THREE.Mesh(new THREE.PlaneGeometry(2.12,1.25),gm);front.position.set(0,2.48,-6.17);visual.add(front);const rear=front.clone();rear.position.z=6.17;rear.rotation.y=Math.PI;visual.add(rear);
  const rm=new THREE.MeshStandardMaterial({color:0x15191c,roughness:.9}),hm=new THREE.MeshStandardMaterial({color:0x9ca7a9,metalness:.75,roughness:.28});
  for(const z of [-4.25,4.25])for(const x of [-1.31,1.31]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.24,32),rm);w.rotation.z=Math.PI/2;w.position.set(x,.55,z);w.castShadow=true;visual.add(w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.255,24),hm);h.rotation.z=Math.PI/2;h.position.set(x*1.01,.55,z);visual.add(h);}
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.24),new THREE.MeshBasicMaterial({color:0xffc64b}));sign.position.set(0,3,-6.19);visual.add(sign);visual.rotation.y=Math.PI/2;bus.add(visual);fallbackBus=visual;busModelReady=true;msg('Otobüs hazır · yerel 3D yedek model');
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.24),new THREE.MeshBasicMaterial({color:0xffc64b}));sign.position.set(0,3,-6.19);visual.add(sign);visual.rotation.y=Math.PI/2;bus.add(visual);fallbackBus=visual;busModelReady=true;
 }
 // Show a complete local 3D bus immediately; the detailed GLB replaces it only after successful loading.
 buildVisibleBusFallback();
