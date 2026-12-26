@@ -502,9 +502,9 @@ async function loadBus(){
   }
   const maxDim=Math.max(size.x,size.y,size.z);
   const fit=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
-  camera.position.set(fit*.9,fit*.42,fit*1.05);
+  camera.position.set(busRoot.position.x+fit*.9,fit*.42,fit*1.05);
   camera.near=Math.max(.05,maxDim/300);camera.far=maxDim*30;camera.updateProjectionMatrix();
-  controls.target.set(0,size.y*.46,0);controls.minDistance=maxDim*.42;controls.maxDistance=maxDim*5;controls.update();
+  controls.target.set(busRoot.position.x,size.y*.46,0);controls.minDistance=maxDim*.42;controls.maxDistance=maxDim*5;controls.update();
   originalCamera.copy(camera.position);originalTarget.copy(controls.target);
   status.textContent='OTOBÜS YÜKLENDİ · ŞOFÖR EKLENİYOR';
   loading.style.display='none';
