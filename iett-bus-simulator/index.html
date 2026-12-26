@@ -137,7 +137,7 @@ let busRoot=null,driverRoot=null,driverHead=null,driverWheel=null,steeringWheelG
 const busDoors=[];
 let originalCamera=new THREE.Vector3(17,7.5,19);
 let idleTime=0;
-const drive={speed:0,rpm:650,throttle:0,brake:0,wheels:[],audio:null,engineGain:null,engineOsc:[],noise:null,noiseGain:null,lastBrake:0};
+const drive={speed:0,rpm:650,throttle:0,brake:0,wheels:[],audio:null,engineIdle:null,engineMoving:null,noise:null,noiseGain:null,lastBrake:0};
 const MAX_BUS_SPEED=22.2; // 80 km/sa
 function setPedal(name,value){drive[name]=value;document.getElementById(name==='throttle'?'gasPedal':'brakePedal').classList.toggle('pressed',value>.05);}
 function bindPedal(id,name){
@@ -154,23 +154,22 @@ addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);setPedal('throttle',0);setPedal('brake',0);});
 function initDriveAudio(){
  if(drive.audio)return;
+ // Gerçek şehir otobüsü kayıtları: dizel rölanti ve hareket hâlindeki kabin sesi.
+ const idle=new Audio('https://orangefreesounds.com/wp-content/uploads/2022/02/Bus-engine-sound-effect.mp3');
+ const moving=new Audio('https://orangefreesounds.com/wp-content/uploads/2023/04/Inside-a-moving-bus-ambience-sound-effect.mp3');
+ idle.loop=true;moving.loop=true;idle.preload='auto';moving.preload='auto';
+ idle.volume=.62;moving.volume=0;
+ drive.engineIdle=idle;drive.engineMoving=moving;
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
  const ctx=new Ctx();drive.audio=ctx;
  const master=ctx.createGain();master.gain.value=.42;master.connect(ctx.destination);
- const low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=420;low.connect(master);
- [28,56,84].forEach((hz,i)=>{
-  const osc=ctx.createOscillator(),gain=ctx.createGain();
-  osc.type=i===0?'sawtooth':'triangle';osc.frequency.value=hz;
-  gain.gain.value=[.22,.11,.045][i];osc.connect(gain);gain.connect(low);osc.start();
-  drive.engineOsc.push({osc,gain,base:hz});
- });
- drive.engineGain=master;
  const noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=noiseBuffer.getChannelData(0);
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  const noise=ctx.createBufferSource();noise.buffer=noiseBuffer;noise.loop=true;
- const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=850;filter.Q.value=.7;
+ const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=1050;filter.Q.value=.8;
  const ng=ctx.createGain();ng.gain.value=0;noise.connect(filter);filter.connect(ng);ng.connect(master);noise.start();
- drive.noiseGain=ng;drive.noise= noise;
+ drive.noiseGain=ng;drive.noise=noise;
+ idle.play().catch(err=>console.warn('Otobüs rölanti sesi yüklenemedi:',err));
 }
 function updateDrive(dt){
  const keyGas=keys.KeyW||keys.ArrowUp,keyBrake=keys.KeyS||keys.ArrowDown;
@@ -197,17 +196,22 @@ function updateDrive(dt){
   w.rotation.x+=(-drive.speed/0.48)*dt;
  });
  if(drive.audio&&drive.audio.state==='suspended')drive.audio.resume().catch(()=>{});
+ if(drive.engineIdle&&drive.engineMoving){
+  const movingMix=THREE.MathUtils.clamp((drive.speed-0.8)/5.5,0,1);
+  drive.engineIdle.volume=.62*(1-movingMix*.48);
+  drive.engineMoving.volume=.58*movingMix;
+  // Kayıt hızı motor devriyle hafifçe yükselir; sesin doğal karakteri korunur.
+  drive.engineIdle.playbackRate=THREE.MathUtils.clamp(.94+drive.rpm/6500,.94,1.28);
+  drive.engineMoving.playbackRate=THREE.MathUtils.clamp(.96+drive.speed/95,.96,1.20);
+  if(movingMix>.04&&drive.engineMoving.paused)drive.engineMoving.play().catch(err=>console.warn('Otobüs sürüş sesi yüklenemedi:',err));
+  if(movingMix<.02&&!drive.engineMoving.paused){drive.engineMoving.pause();drive.engineMoving.currentTime=0;}
+ }
  if(drive.audio){
-  const hz=drive.rpm/60*2.0;
-  drive.engineOsc.forEach((o,i)=>{
-   o.osc.frequency.setTargetAtTime(hz*(i+1),drive.audio.currentTime,.08);
-   o.gain.gain.setTargetAtTime([.16,.085,.035][i]*(.7+throttle*.65),drive.audio.currentTime,.12);
-  });
-  drive.noiseGain.gain.setTargetAtTime(brake>.15?0.10*brake:0,drive.audio.currentTime,.06);
+  drive.noiseGain.gain.setTargetAtTime(brake>.15?0.075*brake:0,drive.audio.currentTime,.08);
  }
  const kmh=Math.round(Math.abs(drive.speed)*3.6);
  document.getElementById('driveReadout').textContent=kmh+' km/sa · '+Math.round(drive.rpm)+' RPM';
- if(brake>.1&&drive.speed<oldSpeed-.015&&drive.noiseGain)drive.noiseGain.gain.setTargetAtTime(.12*brake,drive.audio.currentTime,.04);
+ if(brake>.1&&drive.speed<oldSpeed-.015&&drive.noiseGain)drive.noiseGain.gain.setTargetAtTime(.10*brake,drive.audio.currentTime,.04);
 }
 function loadDriver(loader,bounds){
  const driverUrl='./truck-bus-driver-seated-high-visibility-vest.glb';
