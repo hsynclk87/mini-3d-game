@@ -30,7 +30,7 @@ button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
 <div id="bar"><div id="brand" class="panel"><b>3D OTOBÜS MODEL ATÖLYESİ</b><small>Tek araç · Boş stüdyo sahnesi</small></div><div id="status" class="panel">MODEL BEKLENİYOR</div></div>
 <div id="hint">Fareyle döndür · Tekerlekle yakınlaştır · Sağ tuşla kaydır</div>
 <div id="views" class="panel">
-<button data-view="front">ÖN</button><button data-view="frontleft" class="active">ÖN 3/4</button><button data-view="side">YAN</button><button data-view="rear">ARKA</button><button data-view="top">ÜST</button><button id="reset">SIFIRLA</button>
+<button data-view="front">ÖN</button><button data-view="frontleft" class="active">ÖN 3/4</button><button data-view="side">YAN</button><button data-view="rear">ARKA</button><button data-view="top">ÜST</button><button data-view="cockpit">KOKPİT</button><button id="reset">SIFIRLA</button>
 </div>
 <div id="loading"><div><b>3D otobüs modeli yükleniyor</b><small>Model hazırlanıyor…</small></div></div>
 <script type="module">
@@ -73,7 +73,7 @@ controls.target.set(0,1.5,0);
 controls.minDistance=5;controls.maxDistance=65;
 controls.maxPolarAngle=Math.PI*.49;
 
-let busRoot=null,driverRoot=null,driverHead=null,driverWheel=null;
+let busRoot=null,driverRoot=null,driverHead=null,steeringWheelGroup=null;
 let originalCamera=new THREE.Vector3(17,7.5,19);
 let idleTime=0;
 function loadDriver(loader,bounds){
@@ -163,7 +163,7 @@ async function loadBus(){
  }
 }
 loadBus();
-function animate(){requestAnimationFrame(animate);idleTime+=0.016;if(driverHead)driverHead.rotation.y=Math.sin(idleTime*.65)*.035;if(driverWheel)driverWheel.rotation.z=Math.sin(idleTime*.9)*.018;controls.update();renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);idleTime+=0.016;if(steeringWheelGroup)steeringWheelGroup.rotation.z=Math.sin(idleTime*.22)*.012;controls.update();renderer.render(scene,camera);}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
