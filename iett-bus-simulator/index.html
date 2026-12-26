@@ -311,7 +311,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   }
  }
  // Render the rear-view mirror at 10 fps to balance usefulness and mobile GPU load.
- if(++mirrorFrameCount%6===0){renderer.setRenderTarget(mirrorTarget);renderer.render(scene,mirrorCamera);renderer.setRenderTarget(null)}
+ if(++mirrorFrameCount%6===0){mirrorScreen.visible=false;renderer.setRenderTarget(mirrorTarget);renderer.render(scene,mirrorCamera);renderer.setRenderTarget(null);mirrorScreen.visible=true}
  renderer.render(scene,camera)
 }
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
