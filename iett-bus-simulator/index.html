@@ -177,7 +177,7 @@ function updateDrive(dt){
  if(keyBrake)drive.brake=1;else if(!document.getElementById('brakePedal').matches(':active'))drive.brake=0;
  const oldSpeed=drive.speed;
  const throttle=drive.throttle,brake=drive.brake;
- const steerInput=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0);
+ const steerInput=(keys.KeyA||keys.ArrowLeft?1:0)+(keys.KeyD||keys.ArrowRight?-1:0);
  drive.steer=THREE.MathUtils.damp(drive.steer,steerInput,4.2,dt);
  // Ağır otobüs ivmelenmesi, motor freni ve servis freni.
  if(throttle>0)drive.speed+=throttle*(1.15+1.05*(drive.rpm/2400))*dt;
