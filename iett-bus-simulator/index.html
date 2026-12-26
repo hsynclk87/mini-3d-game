@@ -52,7 +52,7 @@ button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
 </head>
 <body>
 <div id="stage"></div>
-<div id="bar"><div id="brand" class="panel"><b>3D OTOBÜS MODEL ATÖLYESİ</b><small>Tek araç · Boş stüdyo sahnesi</small></div><div id="status" class="panel">MODEL BEKLENİYOR</div></div>
+<div id="bar"><div id="brand" class="panel"><b>3D OTOBÜS MODEL ATÖLYESİ</b><small>Tek araç · Düz test yolu</small></div><div id="status" class="panel">MODEL BEKLENİYOR</div></div>
 <div id="hint">Fareyle döndür · Tekerlekle yakınlaştır · Sağ tuşla kaydır</div>
 <div id="views" class="panel">
 <button data-view="front">ÖN</button><button data-view="frontleft" class="active">ÖN 3/4</button><button data-view="side">YAN</button><button data-view="rear">ARKA</button><button data-view="top">ÜST</button><button data-view="cockpit">KOKPİT</button><button id="reset">SIFIRLA</button>
@@ -65,7 +65,7 @@ button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
   <button id="gasPedal">GAZ<br><small>W / ↑</small></button>
   <button id="brakePedal">FREN<br><small>S / ↓</small></button>
  </div>
- <small id="driveHint">Basılı tutarak hızlan / frenle</small>
+ <small id="driveHint">W/↑ gaz · S/↓ fren · A/D veya ←/→ yön</small>
 </div>
 <div id="doorControls" class="panel"><strong>KAPI MEKANİĞİ</strong>
 <button data-door="0">1 · ÖN KAPI — KAPALI</button><button data-door="1">2 · ORTA KAPI — KAPALI</button><button data-door="2">3 · ARKA KAPI — KAPALI</button><button class="closeAll" id="closeAllDoors">TÜMÜNÜ KAPAT</button>
@@ -137,7 +137,7 @@ let busRoot=null,driverRoot=null,driverHead=null,driverWheel=null,steeringWheelG
 const busDoors=[];
 let originalCamera=new THREE.Vector3(17,7.5,19);
 let idleTime=0;
-const drive={speed:0,rpm:650,throttle:0,brake:0,wheels:[],audio:null,engineIdle:null,engineMoving:null,noise:null,noiseGain:null,lastBrake:0};
+const drive={speed:0,rpm:650,throttle:0,brake:0,steer:0,lateral:0,wheels:[],audio:null,engineIdle:null,engineMoving:null,noise:null,noiseGain:null,lastBrake:0};
 const MAX_BUS_SPEED=22.2; // 80 km/sa
 function setPedal(name,value){drive[name]=value;document.getElementById(name==='throttle'?'gasPedal':'brakePedal').classList.toggle('pressed',value>.05);}
 function bindPedal(id,name){
@@ -149,7 +149,7 @@ function bindPedal(id,name){
 }
 bindPedal('gasPedal','throttle');bindPedal('brakePedal','brake');
 const keys={};
-addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','KeyW','KeyS'].includes(e.code)){e.preventDefault();initDriveAudio();keys[e.code]=true;}});
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code)){e.preventDefault();initDriveAudio();keys[e.code]=true;}});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);setPedal('throttle',0);setPedal('brake',0);});
 function initDriveAudio(){
@@ -177,19 +177,25 @@ function updateDrive(dt){
  if(keyBrake)drive.brake=1;else if(!document.getElementById('brakePedal').matches(':active'))drive.brake=0;
  const oldSpeed=drive.speed;
  const throttle=drive.throttle,brake=drive.brake;
- // Gaz tork üretir; fren yalnızca mevcut hızı azaltır, aracı geri vitese geçirmez.
- if(throttle>0)drive.speed+=throttle*(1.55+1.25*(drive.rpm/2400))*dt;
- if(brake>0&&drive.speed>0)drive.speed=Math.max(0,drive.speed-(5.2+drive.speed*.12)*brake*dt);
- if(!throttle&&!brake&&drive.speed>0)drive.speed=Math.max(0,drive.speed-.10*dt);
+ const steerInput=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0);
+ drive.steer=THREE.MathUtils.damp(drive.steer,steerInput,4.2,dt);
+ // Ağır şehir otobüsü ivmelenmesi, motor freni ve servis freni.
+ if(throttle>0)drive.speed+=throttle*(1.15+1.05*(drive.rpm/2400))*dt;
+ if(brake>0&&drive.speed>0)drive.speed=Math.max(0,drive.speed-(5.0+drive.speed*.13)*brake*dt);
+ if(!throttle&&!brake&&drive.speed>0)drive.speed=Math.max(0,drive.speed-.16*dt);
  drive.speed=THREE.MathUtils.clamp(drive.speed,0,MAX_BUS_SPEED);
  if(drive.speed<.025)drive.speed=0;
- const targetRpm=650+throttle*1500+Math.min(Math.abs(drive.speed)/MAX_BUS_SPEED,1)*330;
- drive.rpm=THREE.MathUtils.damp(drive.rpm,targetRpm,throttle?2.0:3.4,dt);
+ const targetRpm=650+throttle*1450+Math.min(drive.speed/MAX_BUS_SPEED,1)*350;
+ drive.rpm=THREE.MathUtils.damp(drive.rpm,targetRpm,throttle?1.7:2.8,dt);
  const dz=drive.speed*dt;
- if(busRoot&&dz){
+ const dx=drive.steer*Math.min(drive.speed/7,1)*1.15*dt;
+ if(busRoot){
   busRoot.position.z+=dz;
-  camera.position.z+=dz;
-  controls.target.z+=dz;
+  drive.lateral=THREE.MathUtils.clamp(drive.lateral+dx,-1.25,1.25);
+  busRoot.position.x=1.7+drive.lateral;
+  busRoot.rotation.y=THREE.MathUtils.damp(busRoot.rotation.y,-drive.steer*.055,3.0,dt);
+  camera.position.z+=dz;controls.target.z+=dz;
+  camera.position.x+=dx;controls.target.x+=dx;
  }
  drive.wheels.forEach(w=>{
   // Local X is the wheel axle; rotation is proportional to road speed.
@@ -460,9 +466,33 @@ async function loadBus(){
   });
   drive.wheels=wheelCandidates;
   console.info('Detected bus wheel nodes:',wheelCandidates.map(w=>w.name));
-  // Stüdyo zemini: şehir/çevre objesi eklemeden otobüsün hareketini görünür kılar.
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:0x111820,roughness:.92,metalness:.08}));
-  floor.rotation.x=-Math.PI/2;floor.position.y=-.035;floor.receiveShadow=true;scene.add(floor);
+  // Uzun, düz test yolu: iki şerit, kesik şerit çizgileri ve emniyet çizgileri.
+  const roadLength=20000,roadStart=-500,roadCenter=roadStart+roadLength/2;
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(20000,roadLength+2000),new THREE.MeshStandardMaterial({color:0x26302d,roughness:1}));
+  ground.rotation.x=-Math.PI/2;ground.position.set(0,-.09,roadCenter);ground.receiveShadow=true;scene.add(ground);
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(12,roadLength),new THREE.MeshStandardMaterial({color:0x303438,roughness:.96}));
+  road.rotation.x=-Math.PI/2;road.position.set(0,-.035,roadCenter);road.receiveShadow=true;scene.add(road);
+  const shoulderMat=new THREE.MeshStandardMaterial({color:0x777b76,roughness:.9});
+  for(const x of [-6.25,6.25]){
+   const shoulder=new THREE.Mesh(new THREE.PlaneGeometry(.5,roadLength),shoulderMat);
+   shoulder.rotation.x=-Math.PI/2;shoulder.position.set(x,-.032,roadCenter);scene.add(shoulder);
+  }
+  const lineMat=new THREE.MeshStandardMaterial({color:0xe6e1ca,roughness:.8,emissive:0x16140d});
+  for(const x of [-5.55,0,5.55]){
+   if(x===0){
+    const count=Math.floor(roadLength/18);
+    const dashes=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.018,7),lineMat,count);
+    const dummy=new THREE.Object3D();
+    for(let i=0;i<count;i++){dummy.position.set(x,-.018,roadStart+i*18+4);dummy.updateMatrix();dashes.setMatrixAt(i,dummy.matrix);}
+    dashes.instanceMatrix.needsUpdate=true;scene.add(dashes);
+   }else{
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(.13,.018,roadLength),lineMat);
+    edge.position.set(x,-.018,roadCenter);scene.add(edge);
+   }
+  }
+  const busStopMarker=new THREE.Mesh(new THREE.BoxGeometry(3.2,.018,1.0),new THREE.MeshStandardMaterial({color:0xc9a34d,roughness:.8}));
+  busStopMarker.position.set(1.7,-.018,8);scene.add(busStopMarker);
+  busRoot.position.x=1.7;
   // Yolcu kabinini kapılar açıldığında okunabilir kılmak için yumuşak iç aydınlatma.
   const cabinLights=[];
   for(const z of [-3.8,-1.3,1.3,3.8]){
