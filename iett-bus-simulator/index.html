@@ -56,7 +56,7 @@ button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
 <div id="stage"></div>
 <div id="bar"><div id="brand" class="panel"><b>3D OTOBÜS MODEL ATÖLYESİ</b><small>Tek araç · Düz test yolu</small></div><div id="status" class="panel">MODEL BEKLENİYOR</div></div>
 <div id="hint">Fareyle döndür · Tekerlekle yakınlaştır · Sağ tuşla kaydır</div>
-<div id="assetCredits">3D İnsan Modelleri: vinish.dev · CC BY 4.0</div>
+<div id="assetCredits">Otobüs / İnsanlar: tevy.dev · CC0  |  Durak: Mint · CC0</div>
 <div id="views" class="panel">
 <button data-view="front">ÖN</button><button data-view="frontleft" class="active">ÖN 3/4</button><button data-view="side">YAN</button><button data-view="rear">ARKA</button><button data-view="top">ÜST</button><button data-view="cockpit">KOKPİT</button><button id="reset">SIFIRLA</button>
 </div>
@@ -307,8 +307,8 @@ function buildVehicleLights(size){
 }
 async function loadBusStop(loader){
  try{
-  // CC0 GLB: 3DAssets.dev — glazed shelter with steel frame, bench and lit information panel.
-  const stopGltf=await loader.loadAsync('https://cdn.3dassets.dev/assets/28263/v1/model.glb');
+  // CC0 GLB: Mint Bus Stop Shelter — çelik iskelet, cam panel ve oturma bankı.
+  const stopGltf=await loader.loadAsync('https://cdn.mint.gg/owned-artifacts/135ca8f584c8edbf710d5bb8fcd0940e06cf64cc5926019d4fe48b31e63e1e63');
   const stop=stopGltf.scene;
   stop.name='original_cc0_bus_shelter';
   stop.rotation.y=-Math.PI/2;
@@ -319,16 +319,13 @@ async function loadBusStop(loader){
     mats.forEach(m=>{if(m){m.side=THREE.DoubleSide;if('envMapIntensity'in m)m.envMapIntensity=1.1;}});
    }
   });
-  // Ölçek referansı: kompakt şehir durağı 3.2 m uzunluk × 1.5 m derinlik × 2.2 m yükseklik.
-  // Modelin en-boy oranı korunur; üç eksenden herhangi biri sınırı aşarsa aynı oranda küçültülür.
+  // Gerçekçi durak ölçüsü: çatı yüksekliği 2.20 m; modelin oranı korunarak ölçeklenir.
   stop.updateMatrixWorld(true);
   const rawBounds=new THREE.Box3().setFromObject(stop);
   const rawSize=rawBounds.getSize(new THREE.Vector3());
   const horizontal=[rawSize.x,rawSize.z].sort((a,b)=>b-a);
   const shelterScale=Math.min(
-   2.2/Math.max(rawSize.y,.001),
-   3.2/Math.max(horizontal[0],.001),
-   1.5/Math.max(horizontal[1],.001)
+   2.2/Math.max(rawSize.y,.001)
   );
   stop.scale.setScalar(shelterScale);
   stop.updateMatrixWorld(true);
@@ -347,10 +344,10 @@ const passengerMixers=[];
 const passengerActors=[];
 async function loadPassengers(loader){
  const definitions=[
-  {id:'casualMan',url:'https://proxy.cors.dev/https://models.vinish.dev/people/casual-man.glb'},
-  {id:'casualWoman',url:'https://proxy.cors.dev/https://models.vinish.dev/people/casual-woman.glb'},
-  {id:'businessMan',url:'https://proxy.cors.dev/https://models.vinish.dev/people/business-man.glb'},
-  {id:'businessWoman',url:'https://proxy.cors.dev/https://models.vinish.dev/people/business-woman.glb'}
+  // Tevy CC0: rigged people with native idle / walk / wave / look_around clips.
+  {id:'casualMan',url:'https://tevy.dev/models/casual-walker/v1/lod0.glb'},
+  {id:'casualWoman',url:'https://tevy.dev/models/hiker/v1/lod0.glb'},
+  {id:'businessMan',url:'https://tevy.dev/models/dog-walker/v1/lod0.glb'}
  ];
  const assets={};
  await Promise.all(definitions.map(async item=>{
@@ -360,10 +357,11 @@ async function loadPassengers(loader){
    console.info('Passenger model loaded:',item.id,'animations:',gltf.animations.map(a=>a.name));
   }catch(err){console.error('Passenger model failed:',item.id,item.url,err);}
  }));
- const loadedIds=Object.keys(assets);
+ assets.businessWoman=assets.casualWoman;
+ const loadedIds=Object.keys(assets).filter(id=>assets[id]);
  if(!loadedIds.length){
-  status.textContent='OTOBÜS YÜKLENDİ · YOLCU MODELLERİ SUNUCUDAN ALINAMADI';
-  console.error('No passenger GLB assets loaded. Check network/CORS for models.vinish.dev.');
+  status.textContent='OTOBÜS YÜKLENDİ · YOLCU MODELLERİ YÜKLENEMEDİ';
+  console.error('No passenger GLB assets loaded. Check tevy.dev model URLs and network access.');
   return;
  }
  function addPerson(id,parent,x,z,yaw=0,clipName='Idle',targetHeight=1.72){
@@ -372,21 +370,22 @@ async function loadPassengers(loader){
   model.traverse(o=>{
    if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}
   });
-  const box=new THREE.Box3().setFromObject(model);
-  const height=Math.max(.1,box.getSize(new THREE.Vector3()).y);
-  const scale=targetHeight/height;
-  // GLB kök düğümünün mevcut ölçeğini koru; setScalar() bunu sıfırlayıp
-  // modelin gerçek boyunu bozabiliyordu. Orijinal ölçeğe çarpan uygula.
-  model.scale.multiplyScalar(scale);
-  model.position.y=-box.min.y*scale;
-  model.updateMatrixWorld(true);
-  const measured=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
-  console.info('Passenger real height (m):',id,measured,'target:',targetHeight);
+  // Ölçeği ayrı bir taşıyıcıya uygula; GLB'nin özgün kök ve kemik dönüşümleri korunur.
+  const rawBox=new THREE.Box3().setFromObject(model);
+  const rawHeight=Math.max(.1,rawBox.getSize(new THREE.Vector3()).y);
+  model.position.y-=rawBox.min.y;
+  const normalizer=new THREE.Group();
+  normalizer.name='real_world_height_'+targetHeight.toFixed(2)+'m';
+  normalizer.scale.setScalar(targetHeight/rawHeight);
+  normalizer.add(model);
+  normalizer.updateMatrixWorld(true);
+  const measured=new THREE.Box3().setFromObject(normalizer).getSize(new THREE.Vector3()).y;
+  console.info('Passenger calibrated height (m):',id,measured,'target:',targetHeight);
   const holder=new THREE.Group();
   holder.name='passenger_'+id+'_'+passengerActors.length;
   holder.position.set(x,0,z);
   holder.rotation.y=yaw;
-  holder.add(model);
+  holder.add(normalizer);
   parent.add(holder);
   let mixer=null,action=null;
   if(asset.animations&&asset.animations.length){
