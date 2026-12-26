@@ -341,14 +341,23 @@ async function loadPassengers(loader){
  ];
  const assets={};
  await Promise.all(definitions.map(async item=>{
-  try{assets[item.id]=await loader.loadAsync(item.url);}
-  catch(err){console.warn('Passenger asset unavailable:',item.id,err);}
+  try{
+   const gltf=await loader.loadAsync(item.url);
+   assets[item.id]=gltf;
+   console.info('Passenger model loaded:',item.id,'animations:',gltf.animations.map(a=>a.name));
+  }catch(err){console.error('Passenger model failed:',item.id,item.url,err);}
  }));
+ const loadedIds=Object.keys(assets);
+ if(!loadedIds.length){
+  status.textContent='OTOBÜS YÜKLENDİ · YOLCU MODELLERİ SUNUCUDAN ALINAMADI';
+  console.error('No passenger GLB assets loaded. Check network/CORS for models.vinish.dev.');
+  return;
+ }
  function addPerson(id,parent,x,z,yaw=0,clipName='Idle',targetHeight=1.72){
   const asset=assets[id];if(!asset)return null;
   const model=SkeletonUtils.clone(asset.scene);
   model.traverse(o=>{
-   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}
   });
   const box=new THREE.Box3().setFromObject(model);
   const height=Math.max(.1,box.getSize(new THREE.Vector3()).y);
@@ -356,7 +365,7 @@ async function loadPassengers(loader){
   model.scale.setScalar(scale);
   model.position.y=-box.min.y*scale;
   const holder=new THREE.Group();
-  holder.name='passenger_'+id;
+  holder.name='passenger_'+id+'_'+passengerActors.length;
   holder.position.set(x,0,z);
   holder.rotation.y=yaw;
   holder.add(model);
@@ -365,64 +374,80 @@ async function loadPassengers(loader){
   if(asset.animations&&asset.animations.length){
    mixer=new THREE.AnimationMixer(model);
    const wanted=String(clipName).toLowerCase();
-   const clip=asset.animations.find(c=>c.name.toLowerCase().includes(wanted))||asset.animations[0];
+   const clip=asset.animations.find(a=>a.name.toLowerCase().includes(wanted))||asset.animations[0];
    action=mixer.clipAction(clip);
    action.setLoop(THREE.LoopRepeat,Infinity);
    action.play();
    passengerMixers.push(mixer);
   }
-  const actor={root:holder,model,mixer,action,assetId:id};
+  const actor={root:holder,model,mixer,action,assetId:id,route:null,routeIndex:0,wait:0};
   passengerActors.push(actor);
   return actor;
  }
  function switchAnimation(actor,name){
   if(!actor?.mixer)return;
   const wanted=String(name).toLowerCase();
-  const clip=assets[actor.assetId]?.animations?.find(c=>c.name.toLowerCase().includes(wanted));
+  const clip=assets[actor.assetId]?.animations?.find(a=>a.name.toLowerCase().includes(wanted));
   if(!clip||actor.action?.getClip()===clip)return;
-  actor.action?.fadeOut(.2);
+  actor.action?.fadeOut(.22);
   actor.action=actor.mixer.clipAction(clip);
-  actor.action.reset().fadeIn(.2).setLoop(THREE.LoopRepeat,Infinity).play();
+  actor.action.reset().fadeIn(.22).setLoop(THREE.LoopRepeat,Infinity).play();
  }
- // Durak kuyruğu: üç farklı kıyafetli yolcu.
- addPerson('casualMan',scene,4.35,7.15,-Math.PI/2,'Idle',1.73);
- addPerson('casualWoman',scene,4.35,8.35,-Math.PI/2,'Idle',1.68);
- const boarding=addPerson('businessMan',scene,4.35,5.95,-Math.PI/2,'Walk',1.78);
- if(boarding){
-  boarding.boarding=true;
-  boarding.started=false;
-  boarding.destination=new THREE.Vector3(2.95,0,4.65);
-  boarding.speed=.9;
-  boarding.switchAnimation=switchAnimation;
+ function addWalker(id,route,height=1.72){
+  const first=route[0];
+  const actor=addPerson(id,scene,first.x,first.z,0,'Walk',height);
+  if(!actor)return;
+  actor.route=route;
+  actor.routeIndex=1;
+  actor.walkSpeed=.62+Math.random()*.18;
+  actor.switchAnimation=switchAnimation;
+  actor.root.rotation.y=Math.atan2(route[1].x-first.x,route[1].z-first.z);
+  return actor;
  }
- // Otobüs içindeki ayakta yolcular: koridorda, koltukların önünü kapatmayacak aralıklarla.
+ // Yolcular otobüsün sağ tarafında ve durağın çevresinde sürekli devriye gezer.
+ // Rotalar araç gövdesinin dışından geçer; otobüsün içinden yürümezler.
+ addWalker('casualMan',[
+  {x:3.35,z:-4.6},{x:3.55,z:-1.5},{x:3.55,z:2.0},{x:3.55,z:5.0},
+  {x:4.35,z:7.0},{x:5.35,z:8.2},{x:5.85,z:6.0},{x:4.55,z:3.5}
+ ],1.73);
+ addWalker('casualWoman',[
+  {x:5.45,z:9.8},{x:6.1,z:8.2},{x:6.0,z:6.3},{x:5.15,z:4.8},
+  {x:4.45,z:3.0},{x:4.35,z:0.0},{x:4.5,z:-2.5},{x:5.3,z:-4.2}
+ ],1.68);
+ addWalker('businessMan',[
+  {x:4.65,z:-5.2},{x:5.45,z:-3.5},{x:5.6,z:-1.0},{x:5.35,z:1.8},
+  {x:4.7,z:4.2},{x:4.1,z:6.2},{x:4.65,z:8.5},{x:5.65,z:9.5}
+ ],1.78);
+ addWalker('businessWoman',[
+  {x:3.25,z:8.8},{x:3.35,z:6.0},{x:3.35,z:3.0},{x:3.35,z:-.5},
+  {x:3.35,z:-3.8},{x:4.25,z:-5.5},{x:5.5,z:-4.2},{x:5.8,z:-1.5}
+ ],1.68);
+ // Kabin içindeki yolcular sabit durur; dışarıdaki yolcular yürüyüş döngüsündedir.
  addPerson('businessWoman',busRoot,-.05,-2.35,0,'Idle',1.68);
  addPerson('casualWoman',busRoot,.05,-.35,0,'Idle',1.68);
  addPerson('casualMan',busRoot,-.05,1.65,0,'Idle',1.73);
- status.textContent='OTOBÜS · DURAK · YOLCULAR YÜKLENDİ';
+ const visibleWalkers=passengerActors.filter(a=>a.route).length;
+ status.textContent='OTOBÜS · '+visibleWalkers+' YÜRÜYEN YOLCU · 3 KABİN YOLCUSU';
+ console.info('Passenger scene ready:',visibleWalkers,'walkers, 3 cabin passengers');
 }
 function updatePassengers(dt){
  passengerMixers.forEach(m=>m.update(dt));
- const boarding=passengerActors.find(a=>a.boarding&&!a.boarded);
- if(!boarding||!busRoot)return;
- if(!boarding.started&&busDoors[0]?.current>.78&&drive.speed<.15){
-  boarding.started=true;
-  boarding.switchAnimation(boarding,'Walk');
- }
- if(!boarding.started||boarding.boarded)return;
- const p=boarding.root.position,d=boarding.destination;
- const dx=d.x-p.x,dz=d.z-p.z,dist=Math.hypot(dx,dz);
- if(dist>.12){
-  const step=Math.min(dist,boarding.speed*dt);
-  p.x+=dx/dist*step;p.z+=dz/dist*step;
-  boarding.root.rotation.y=Math.atan2(dx,dz);
- }else{
-  busRoot.attach(boarding.root);
-  boarding.root.position.set(-.05,0,2.25);
-  boarding.root.rotation.y=0;
-  boarding.boarded=true;
-  boarding.boarding=false;
-  boarding.switchAnimation(boarding,'Idle');
+ for(const actor of passengerActors){
+  if(!actor.route||!actor.route.length)continue;
+  if(actor.wait>0){actor.wait=Math.max(0,actor.wait-dt);continue;}
+  const target=actor.route[actor.routeIndex];
+  const p=actor.root.position;
+  const dx=target.x-p.x,dz=target.z-p.z;
+  const dist=Math.hypot(dx,dz);
+  if(dist<.12){
+   actor.routeIndex=(actor.routeIndex+1)%actor.route.length;
+   actor.wait=.12;
+   continue;
+  }
+  const step=Math.min(dist,(actor.walkSpeed||.7)*dt);
+  p.x+=dx/dist*step;
+  p.z+=dz/dist*step;
+  actor.root.rotation.y=Math.atan2(dx,dz);
  }
 }
 function buildBusDoors(gltf){
