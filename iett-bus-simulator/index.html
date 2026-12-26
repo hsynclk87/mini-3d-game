@@ -259,7 +259,7 @@ function loadDriver(loader,bounds){
   const dc=db.getCenter(new THREE.Vector3());
   const targetHeight=1.18;
   const scale=targetHeight/ds.y;
-  driverRoot.scale.setScalar(scale);
+  driverRoot.scale.multiplyScalar(scale);
 
   // Otobüsün önü +Z yönünde. Şoför ön aksın/kokpitin üzerine,
   // sürüş yönüne bakacak şekilde yerleştirilir.
@@ -375,8 +375,13 @@ async function loadPassengers(loader){
   const box=new THREE.Box3().setFromObject(model);
   const height=Math.max(.1,box.getSize(new THREE.Vector3()).y);
   const scale=targetHeight/height;
-  model.scale.setScalar(scale);
+  // GLB kök düğümünün mevcut ölçeğini koru; setScalar() bunu sıfırlayıp
+  // modelin gerçek boyunu bozabiliyordu. Orijinal ölçeğe çarpan uygula.
+  model.scale.multiplyScalar(scale);
   model.position.y=-box.min.y*scale;
+  model.updateMatrixWorld(true);
+  const measured=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
+  console.info('Passenger real height (m):',id,measured,'target:',targetHeight);
   const holder=new THREE.Group();
   holder.name='passenger_'+id+'_'+passengerActors.length;
   holder.position.set(x,0,z);
