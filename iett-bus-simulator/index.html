@@ -47,6 +47,8 @@ button.active{background:#b17b3d;border-color:#e7bb7c;color:#fff}
 
 <div id="doorControls" class="panel"><strong>KAPI MEKANİĞİ</strong>
 <button data-door="0">1 · ÖN KAPI — KAPALI</button><button data-door="1">2 · ORTA KAPI — KAPALI</button><button data-door="2">3 · ARKA KAPI — KAPALI</button><button class="closeAll" id="closeAllDoors">TÜMÜNÜ KAPAT</button>
+<button id="doorSoundToggle" class="active">SES — AÇIK</button>
+<small style="display:block;color:#aab8c3;font-size:9px;line-height:1.4">Ses: Alexander / Orange Free Sounds · CC BY-NC 4.0</small>
 </div>
 <div id="loading"><div><b>3D otobüs modeli yükleniyor</b><small>Model hazırlanıyor…</small></div></div>
 <script type="module">
@@ -59,6 +61,26 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const stage=document.getElementById('stage');
 const status=document.getElementById('status');
 const loading=document.getElementById('loading');
+// Gerçek şehir otobüsü pnömatik kapı kayıtları (CC BY-NC 4.0).
+const doorOpenAudio=new Audio('https://orangefreesounds.com/wp-content/uploads/2014/12/Door-opening-sound-effect-city-bus.mp3');
+const doorCloseAudio=new Audio('https://orangefreesounds.com/wp-content/uploads/2015/06/Door-closing-sound-effect-city-bus.mp3');
+doorOpenAudio.preload='auto';doorCloseAudio.preload='auto';
+doorOpenAudio.volume=.62;doorCloseAudio.volume=.68;
+let doorSoundEnabled=true;
+function playDoorSound(opening){
+ if(!doorSoundEnabled)return;
+ const audio=opening?doorOpenAudio:doorCloseAudio;
+ [doorOpenAudio,doorCloseAudio].forEach(a=>{a.pause();a.currentTime=0;});
+ audio.currentTime=0;
+ const p=audio.play();
+ if(p&&typeof p.catch==='function')p.catch(err=>console.warn('Kapı sesi oynatılamadı:',err));
+}
+document.getElementById('doorSoundToggle').addEventListener('click',e=>{
+ doorSoundEnabled=!doorSoundEnabled;
+ e.currentTarget.textContent='SES — '+(doorSoundEnabled?'AÇIK':'KAPALI');
+ e.currentTarget.classList.toggle('active',doorSoundEnabled);
+ if(!doorSoundEnabled)[doorOpenAudio,doorCloseAudio].forEach(a=>{a.pause();a.currentTime=0;});
+});
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x101820);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,500);
@@ -211,10 +233,16 @@ function buildBusDoors(gltf){
  });
  document.querySelectorAll('[data-door]').forEach(b=>b.addEventListener('click',()=>{
   const d=busDoors[Number(b.dataset.door)];if(!d)return;
-  d.target=d.target>.5?0:1;refreshDoorLabels();
+  const opening=d.target<=.5;
+  d.target=opening?1:0;
+  playDoorSound(opening);
+  refreshDoorLabels();
  }));
  document.getElementById('closeAllDoors').addEventListener('click',()=>{
-  busDoors.forEach(d=>d.target=0);refreshDoorLabels();
+  const hadOpenDoor=busDoors.some(d=>d.target>.5);
+  busDoors.forEach(d=>d.target=0);
+  if(hadOpenDoor)playDoorSound(false);
+  refreshDoorLabels();
  });
  refreshDoorLabels();
 }
