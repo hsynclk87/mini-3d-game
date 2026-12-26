@@ -171,13 +171,14 @@ function initDriveAudio(){
  drive.noiseGain=ng;drive.noise=noise;
  idle.play().catch(err=>console.warn('Otobüs rölanti sesi yüklenemedi:',err));
 }
+let currentView='frontleft';
 function updateDrive(dt){
  const keyGas=keys.KeyW||keys.ArrowUp,keyBrake=keys.KeyS||keys.ArrowDown;
  if(keyGas)drive.throttle=1;else if(!document.getElementById('gasPedal').matches(':active'))drive.throttle=0;
  if(keyBrake)drive.brake=1;else if(!document.getElementById('brakePedal').matches(':active'))drive.brake=0;
  const oldSpeed=drive.speed;
  const throttle=drive.throttle,brake=drive.brake;
- const cameraSteerSign=view==='rear'?-1:1;
+ const cameraSteerSign=currentView==='rear'?-1:1;
  const steerInput=((keys.KeyA||keys.ArrowLeft?1:0)+(keys.KeyD||keys.ArrowRight?-1:0))*cameraSteerSign;
  drive.steer=THREE.MathUtils.damp(drive.steer,steerInput,4.2,dt);
  // Ağır otobüs ivmelenmesi, motor freni ve servis freni.
