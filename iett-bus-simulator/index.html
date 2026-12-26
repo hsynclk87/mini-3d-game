@@ -47,6 +47,7 @@ button{pointer-events:auto;background:#263a43;color:#f4f7f8;border:1px solid #60
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db6c4);scene.fog=new THREE.Fog(0x9db6c4,100,620);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,1200);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
@@ -91,7 +92,11 @@ function buildVisibleBusFallback(){
  for(const z of [-4.25,4.25])for(const x of [-1.31,1.31]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.24,32),rm);w.rotation.z=Math.PI/2;w.position.set(x,.55,z);w.castShadow=true;visual.add(w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.255,24),hm);h.rotation.z=Math.PI/2;h.position.set(x*1.01,.55,z);visual.add(h);}
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.24),new THREE.MeshBasicMaterial({color:0xffc64b}));sign.position.set(0,3,-6.19);visual.add(sign);visual.rotation.y=Math.PI/2;bus.add(visual);fallbackBus=visual;busModelReady=true;msg('Otobüs hazır · yerel 3D yedek model');
 }
+const ktx2Loader=new KTX2Loader();
+ktx2Loader.setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
+ktx2Loader.detectSupport(renderer);
 const busLoader=new GLTFLoader();
+busLoader.setKTX2Loader(ktx2Loader);
 const busLoadTimeout=setTimeout(()=>{if(!busModelReady)buildVisibleBusFallback();},8000);
 busLoader.load(
  'https://tevy.dev/models/city-bus/v1/lod0.glb',
