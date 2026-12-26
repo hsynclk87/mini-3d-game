@@ -124,28 +124,47 @@ function loadDriver(loader,bounds){
  });
 }
 function buildBusDoors(){
- const frame=new THREE.MeshStandardMaterial({color:0x26343d,metalness:.72,roughness:.34});
- const seal=new THREE.MeshStandardMaterial({color:0x11171b,roughness:.9});
- const glass=new THREE.MeshPhysicalMaterial({color:0x5d8292,metalness:.18,roughness:.16,transparent:true,opacity:.58,depthWrite:false,clearcoat:1});
- const metal=new THREE.MeshStandardMaterial({color:0x87939a,metalness:.82,roughness:.25});
+ // Kapı kasaları gövde yüzeyine sıfır oturur; bağımsız kapı/kapı kasası görünümü kaldırıldı.
+ const rubber=new THREE.MeshStandardMaterial({color:0x10171c,roughness:.88});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x263e49,metalness:.16,roughness:.2,transparent:true,opacity:.76,depthWrite:false,clearcoat:1});
+ const body=new THREE.MeshStandardMaterial({color:0xc9d0d3,metalness:.28,roughness:.38});
+ const metal=new THREE.MeshStandardMaterial({color:0x687780,metalness:.78,roughness:.28});
+ // Kapılar mevcut otobüs yan yüzeyine, üç gerçek kapı konumuna yerleştirilir.
  [4.15,.05,-4.15].forEach((z,index)=>{
   const d={index,current:0,target:0,leaves:[]};busDoors.push(d);
-  const sill=new THREE.Mesh(new THREE.BoxGeometry(.13,.07,1.2),seal);sill.position.set(-1.455,.19,z);busRoot.add(sill);
-  const header=new THREE.Mesh(new THREE.BoxGeometry(.1,.075,1.2),frame);header.position.set(-1.455,2.25,z);busRoot.add(header);
+  const x=-1.448, bottom=.30, height=1.88, width=1.12;
+  // İnce siyah conta: dışarı taşan ayrı bir çerçeve yerine gövdeye bitişik çevre çizgisi.
+  const seal=new THREE.Mesh(new THREE.BoxGeometry(.018,height+.045,width+.045),rubber);
+  seal.position.set(x,bottom+height/2,z);busRoot.add(seal);
+  // İki camlı kapı kanadı; kapalıyken tek ve bütün bir otobüs kapısı görünür.
   for(const side of [1,-1]){
-   const pivot=new THREE.Group();pivot.position.set(-1.475,.225,z-side*.57);busRoot.add(pivot);
+   const pivot=new THREE.Group();
+   pivot.position.set(x-.012,bottom,z+side*width/2);
+   busRoot.add(pivot);
    const leaf=new THREE.Group();pivot.add(leaf);
-   const pane=new THREE.Mesh(new THREE.BoxGeometry(.045,1.96,.565),glass);pane.position.set(0,.98,side*.282);leaf.add(pane);
-   for(const y of [.055,1.91]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.075,.055,.59),frame);rail.position.set(0,y,side*.282);leaf.add(rail);}
-   for(const dz of [0,side*.565]){const stile=new THREE.Mesh(new THREE.BoxGeometry(.07,1.94,.045),frame);stile.position.set(0,.98,side*.282+dz);leaf.add(stile);}
-   const grip=new THREE.Mesh(new THREE.BoxGeometry(.025,.18,.025),metal);grip.position.set(-.04,.92,side*.12);leaf.add(grip);
-   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,1.9,12),metal);hinge.position.set(-.012,.98,0);pivot.add(hinge);
+   const half=width/2-.012;
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(.035,height,half),body);
+   panel.position.set(0,height/2,-side*half/2);leaf.add(panel);
+   const window=new THREE.Mesh(new THREE.BoxGeometry(.012,1.10,half-.075),glass);
+   window.position.set(-.019,1.30,-side*half/2);leaf.add(window);
+   const lower=new THREE.Mesh(new THREE.BoxGeometry(.012,.43,half-.075),body);
+   lower.position.set(-.019,.48,-side*half/2);leaf.add(lower);
+   const upright=new THREE.Mesh(new THREE.BoxGeometry(.028,1.78,.025),rubber);
+   upright.position.set(-.022,.94,-side*half);leaf.add(upright);
+   const handle=new THREE.Mesh(new THREE.BoxGeometry(.018,.16,.018),metal);
+   handle.position.set(-.04,.94,-side*.09);leaf.add(handle);
+   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.82,12),metal);
+   hinge.position.set(0,.94,0);pivot.add(hinge);
    d.leaves.push({pivot,side});
   }
-  const step=new THREE.Mesh(new THREE.BoxGeometry(.24,.055,1.08),seal);step.position.set(-1.31,.12,z);busRoot.add(step);
  });
- document.querySelectorAll('[data-door]').forEach(b=>b.addEventListener('click',()=>{const d=busDoors[Number(b.dataset.door)];d.target=d.target>.5?0:1;refreshDoorLabels();}));
- document.getElementById('closeAllDoors').addEventListener('click',()=>{busDoors.forEach(d=>d.target=0);refreshDoorLabels();});
+ document.querySelectorAll('[data-door]').forEach(b=>b.addEventListener('click',()=>{
+  const d=busDoors[Number(b.dataset.door)];if(!d)return;
+  d.target=d.target>.5?0:1;refreshDoorLabels();
+ }));
+ document.getElementById('closeAllDoors').addEventListener('click',()=>{
+  busDoors.forEach(d=>d.target=0);refreshDoorLabels();
+ });
  refreshDoorLabels();
 }
 function refreshDoorLabels(){document.querySelectorAll('[data-door]').forEach(b=>{const d=busDoors[Number(b.dataset.door)],open=d.target>.5;b.classList.toggle('open',open);b.textContent=(d.index+1)+' · '+['ÖN','ORTA','ARKA'][d.index]+' KAPI — '+(open?'AÇIK':'KAPALI');});}
