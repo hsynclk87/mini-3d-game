@@ -84,15 +84,22 @@ for(let i=0;i<26;i++){
 }
 
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1800);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdcecff,0x52604c,2.0));
-const sun=new THREE.DirectionalLight(0xfff7e8,3.0);sun.position.set(-100,180,-180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);scene.add(sun.target);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x555044,1.25));
+const sun=new THREE.DirectionalLight(0xfff2dc,2.6);sun.position.set(-100,180,-180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.bias=-.00015;sun.shadow.normalBias=.025;scene.add(sun);scene.add(sun.target);
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const ground= new THREE.Mesh(new THREE.PlaneGeometry(1500,2600),mat(0x52634d));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.65,-1000);ground.receiveShadow=true;scene.add(ground);
-const ballast=new THREE.Mesh(new THREE.BoxGeometry(9,.28,2500),mat(0x62615c));ballast.position.set(0,-.35,-1200);scene.add(ballast);
-const railMat=mat(0x89949a,.28,.82), sleeperMat=mat(0x393b3a), steel=mat(0x27343b,.35,.75);
-for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.13,.18,2500),railMat);rail.position.set(x,-.12,-1200);rail.castShadow=true;scene.add(rail)}
-const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.45,.16,.25),sleeperMat,5000);
+function makeSurfaceTexture(base,spots,count=1800,size=512){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,size,size);for(let i=0;i<count;i++){const col=spots[i%spots.length];x.globalAlpha=.12+Math.random()*.24;x.fillStyle=col;const w=1+Math.random()*8,h=1+Math.random()*8;x.fillRect(Math.random()*size,Math.random()*size,w,h);}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
+const grassMap=makeSurfaceTexture('#59634a',['#283f2b','#81905b','#a0a078','#374b32'],4200);grassMap.repeat.set(18,30);
+const ballastMap=makeSurfaceTexture('#625f59',['#333638','#858078','#a09a8d','#45484a'],2500);ballastMap.repeat.set(3,60);
+const woodMap=makeSurfaceTexture('#514235',['#241e19','#806348','#9a7954','#332a22'],900);woodMap.repeat.set(2,1);
+const groundMat=new THREE.MeshStandardMaterial({color:0xffffff,map:grassMap,roughness:1});
+const ballastMat=new THREE.MeshStandardMaterial({color:0xb1aaa0,map:ballastMap,roughness:.98});
+const sleeperMat=new THREE.MeshStandardMaterial({color:0x9a8b76,map:woodMap,roughness:.96});
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(1500,2600),groundMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.65,-1000);ground.receiveShadow=true;scene.add(ground);
+const ballast=new THREE.Mesh(new THREE.BoxGeometry(9,.28,2500),ballastMat);ballast.position.set(0,-.35,-1200);ballast.receiveShadow=true;scene.add(ballast);
+const railMat=new THREE.MeshStandardMaterial({color:0x89949a,roughness:.24,metalness:.88}), steel=mat(0x303a40,.32,.78);
+for(const x of [-.78,.78]){const foot=new THREE.Mesh(new THREE.BoxGeometry(.24,.055,2500),railMat);foot.position.set(x,-.205,-1200);scene.add(foot);const web=new THREE.Mesh(new THREE.BoxGeometry(.105,.19,2500),railMat);web.position.set(x,-.08,-1200);web.castShadow=true;scene.add(web);const head=new THREE.Mesh(new THREE.BoxGeometry(.16,.055,2500),railMat);head.position.set(x,.04,-1200);head.castShadow=true;scene.add(head)}
+const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.45,.16,.25),sleeperMat,5000);const sleeperDummy=new THREE.Object3D();for(let i=0;i<5000;i++){sleeperDummy.position.set(0,-.22,-.5-i*.5);sleeperDummy.rotation.set(0,0,0);sleeperDummy.updateMatrix();sleepers.setMatrixAt(i,sleeperDummy.matrix);}sleepers.instanceMatrix.needsUpdate=true;sleepers.castShadow=true;sleepers.receiveShadow=true;scene.add(sleepers);
 const natureLoader=new GLTFLoader();
 const TREE_MODEL_URL='https://tevy.dev/models/plane-tree/v1/lod2.glb';
 const ROCK_MODEL_URL='https://www.innerscene.com/api/library/river-rock-bfea3f8a/download';
@@ -177,7 +184,7 @@ const building=new THREE.Mesh(new THREE.BoxGeometry(20,7,45),mat(0xb7b2a4));buil
 const roof=new THREE.Mesh(new THREE.BoxGeometry(23,.5,48),mat(0x46525b));roof.position.set(22,7.25,-2190);scene.add(roof);
 // Lokomotif + vagonlar (dış kameralarda görünür; önü yerel z=0, gövde +z yönüne uzar)
 const train=new THREE.Group();scene.add(train);train.visible=false;
-const locoBlue=mat(0x171b1d,.42,.55),coachBlue=mat(0x3d5a76,.55,.25),locoGrey=mat(0x343b3e,.48,.65),glassMat=mat(0x10181f,.15,.65),yellowMat=mat(0xb72d20,.5,.2),darkMetal=mat(0x17191a,.42,.72),brass=mat(0x9b7134,.35,.72),boilerMat=mat(0x202426,.32,.72),redPaint=mat(0x7d201b,.42,.35);
+const locoBlue=mat(0x202528,.48,.48),coachBlue=mat(0x34495b,.62,.18),locoGrey=mat(0x41494b,.55,.62),glassMat=new THREE.MeshStandardMaterial({color:0x18232a,roughness:.12,metalness:.38,transparent:true,opacity:.88}),yellowMat=mat(0xb72d20,.5,.2),darkMetal=mat(0x202426,.48,.78),brass=mat(0x94713e,.42,.68),boilerMat=mat(0x242728,.4,.72),redPaint=mat(0x762b25,.52,.28);
 const headlightMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffedb0,emissiveIntensity:2.4});
 const tailMat=new THREE.MeshStandardMaterial({color:0x330b08,emissive:0xff2a1a,emissiveIntensity:1.8});
 function addBox(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
@@ -186,7 +193,9 @@ function addBogie(parent,z){addBox(parent,2.0,.4,3.2,darkMetal,0,.75,z);for(cons
 const loco=new THREE.Group();train.add(loco);
 // Kömürlü buharlı lokomotif: siyah kazan, kırmızı şasi, pirinç detaylar
 addBox(loco,3.25,.48,18,darkMetal,0,1.05,9);addBox(loco,3.35,.22,17,redPaint,0,1.42,9);
-const boiler=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,11.2,32),boilerMat);boiler.rotation.x=Math.PI/2;boiler.position.set(0,3.05,7);boiler.castShadow=true;loco.add(boiler);
+const boiler=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,11.2,48),boilerMat);boiler.rotation.x=Math.PI/2;boiler.position.set(0,3.05,7);boiler.castShadow=true;boiler.receiveShadow=true;loco.add(boiler);
+// Boiler piping, handrails and evenly spaced rivets add scale and mechanical detail.
+for(const side of [-1,1]){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,9.1,10),brass);pipe.rotation.x=Math.PI/2;pipe.position.set(side*1.02,3.35,7.1);loco.add(pipe);const rail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,8.5,8),brass);rail.rotation.x=Math.PI/2;rail.position.set(side*1.25,2.35,7.2);loco.add(rail);for(let j=0;j<20;j++){const rivet=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),brass);rivet.position.set(side*1.105,3.05+.22*Math.sin(j*.55),1.9+j*.53);loco.add(rivet);}}
 const smokebox=new THREE.Mesh(new THREE.CylinderGeometry(1.17,1.17,1.45,32),darkMetal);smokebox.rotation.x=Math.PI/2;smokebox.position.set(0,3.05,1.65);loco.add(smokebox);
 const frontDoor=new THREE.Mesh(new THREE.CircleGeometry(.83,32),darkMetal);frontDoor.position.set(0,3.05,.89);frontDoor.rotation.y=Math.PI;loco.add(frontDoor);
 const chimneyBase=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,.45,20),darkMetal);chimneyBase.position.set(0,4.15,2);loco.add(chimneyBase);
@@ -206,7 +215,7 @@ for(const dx of [-.92,.92]){const lamp=new THREE.Mesh(new THREE.CylinderGeometry
 for(const dx of [-1.72,1.72]){for(const z of [5,8,11]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.82,.82,.22,32),darkMetal);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,1.05,z);wheel.castShadow=true;loco.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.25,20),brass);hub.rotation.z=Math.PI/2;hub.position.set(dx*1.04,1.05,z);loco.add(hub);}addBox(loco,.12,.16,6.1,brass,dx,1.05,8);}
 addBogie(loco,3);addBogie(loco,14.6);
 const smokePuffs=[];for(let i=0;i<18;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshBasicMaterial({color:0x777d80,transparent:true,opacity:.2,depthWrite:false}));puff.visible=false;loco.add(puff);smokePuffs.push(puff);}
-function makeCoach(withTail){const c=new THREE.Group();addBox(c,3.0,2.7,15,coachBlue,0,2.75,7.5);addBox(c,2.9,.25,14.6,locoGrey,0,4.2,7.5);addBox(c,3.05,.8,13.5,glassMat,0,3.2,7.5);addBogie(c,2.5);addBogie(c,12.5);if(withTail)for(const dx of [-.9,.9]){const tl=new THREE.Mesh(new THREE.CircleGeometry(.14,16),tailMat);tl.position.set(dx,1.8,15.02);c.add(tl);}return c;}
+function makeCoach(withTail){const c=new THREE.Group();addBox(c,3.0,2.7,15,coachBlue,0,2.75,7.5);addBox(c,2.9,.25,14.6,locoGrey,0,4.2,7.5);for(let wi=0;wi<7;wi++){const wz=1.25+wi*1.95;const pane=addBox(c,2.88,1.05,.07,glassMat,0,3.25,wz);pane.material=glassMat;for(const dx of [-1.48,1.48])addBox(c,.075,1.18,.12,steel,dx,3.25,wz);addBox(c,3.0,.07,.12,steel,0,3.84,wz);addBox(c,3.0,.07,.12,steel,0,2.66,wz);}addBogie(c,2.5);addBogie(c,12.5);if(withTail)for(const dx of [-.9,.9]){const tl=new THREE.Mesh(new THREE.CircleGeometry(.14,16),tailMat);tl.position.set(dx,1.8,15.02);c.add(tl);}return c;}
 const coach1=makeCoach(false);coach1.position.z=18.6;train.add(coach1);
 const coach2=makeCoach(true);coach2.position.z=34.2;train.add(coach2);
 // Cab geometry follows camera
