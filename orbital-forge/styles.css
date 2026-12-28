@@ -73,3 +73,6 @@ input[type=range]{margin-bottom:10px}
  .metric{padding:3px 0}
  .mission p,.objective{display:none}
 }
+
+/* UI pass 0.3: remove the centered mission card so it never covers the rocket */
+.mission{display:none!important}
