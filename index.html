@@ -53,7 +53,7 @@ input[type=range]{width:100%;accent-color:#d5a64f;height:22px}
   <button id="horn">KORNA</button><button id="emergency" class="danger">ACİL</button>
  </div>
 </div>
-<div id="overlay"><div id="card" class="panel"><h1>DEMİRYOLU SİMÜLATÖRÜ</h1><p>Gebze–İzmit ana hattında makinist koltuğuna geçin. Treni kontrollü biçimde hızlandırın, sinyallere ve hız limitlerine uyun, istasyonda duruş yapın.</p><p id="help">W / S: çekiş artır-azalt · X: fren · Boşluk: korna · E: acil fren<br>Fare ile kabin görüşünü hafifçe çevirebilirsiniz. Kontroller ekrandan da kullanılabilir.</p><button id="start">SEFERE BAŞLA</button></div></div>
+<div id="overlay"><div id="card" class="panel"><h1>DEMİRYOLU SİMÜLATÖRÜ</h1><p>Gebze–İzmit ana hattında makinist koltuğuna geçin. Treni kontrollü biçimde hızlandırın, sinyallere ve hız limitlerine uyun, istasyonda duruş yapın.</p><p id="help">W / S: çekiş artır-azalt · X: fren · R: geri vites · Boşluk: korna · E: acil fren<br>Fare ile kabin görüşünü hafifçe çevirebilirsiniz. Kontroller ekrandan da kullanılabilir.</p><button id="start">SEFERE BAŞLA</button></div></div>
 <script type="module">
 import * as THREE from 'three';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb3c0);scene.fog=new THREE.Fog(0x9eb3c0,180,1050);
@@ -73,8 +73,17 @@ for(let i=0;i<360;i++){const side=i%2?1:-1,z=-25-Math.random()*2250,x=side*(13+M
 for(let i=0;i<95;i++){const z=-Math.random()*2300-20,x=(Math.random()<.5?-1:1)*(7+Math.random()*10);const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.8,0),rockMat);rock.position.set(x,-.1,z);rock.scale.y=.55;scene.add(rock)}
 // Distant hills and overhead catenary masts
 for(let i=0;i<55;i++){const side=i%2?1:-1,z=-i*43-35,x=side*5.2;const mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.BoxGeometry(.13,7,.13),steel);pole.position.y=3.4;mast.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(4.7,.12,.12),steel);arm.position.set(-side*1.8,6.1,0);mast.add(arm);mast.position.set(x,0,z);scene.add(mast)}
-// Signal ahead, green aspect initially
-const signal=new THREE.Group();const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5,8),steel);post.position.y=2.5;signal.add(post);const board=new THREE.Mesh(new THREE.BoxGeometry(.8,1.2,.22),mat(0x171c20));board.position.set(0,4.4,0);signal.add(board);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),mat(0x17d66a,.2));lamp.position.set(0,4.55,.15);signal.add(lamp);signal.position.set(3.4,0,-900);scene.add(signal);
+// Sinyaller: yaklaşınca kırmızıya döner, önünde durunca yeşile açılır
+function makeSignal(z){
+ const g=new THREE.Group();
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5,8),steel);post.position.y=2.5;g.add(post);
+ const board=new THREE.Mesh(new THREE.BoxGeometry(.8,1.5,.22),mat(0x171c20));board.position.set(0,4.3,0);g.add(board);
+ const redLamp=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),new THREE.MeshStandardMaterial({color:0x2a0a08,emissive:0xf02e24,emissiveIntensity:.05}));redLamp.position.set(0,4.75,.15);g.add(redLamp);
+ const greenLamp=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),new THREE.MeshStandardMaterial({color:0x0a2e1a,emissive:0x18dc70,emissiveIntensity:1.8}));greenLamp.position.set(0,3.85,.15);g.add(greenLamp);
+ g.position.set(3.4,0,z);scene.add(g);
+ return {redLamp,greenLamp,pos:-z,state:'green',timer:0,violated:false};
+}
+const signals=[makeSignal(-900),makeSignal(-1850)];
 // Station platform, canopy and signs
 const platform=new THREE.Mesh(new THREE.BoxGeometry(13,.55,170),mat(0x8b8981));platform.position.set(9,-.05,-2190);scene.add(platform);
 const edge=new THREE.Mesh(new THREE.BoxGeometry(13,.12,170),mat(0xd5c7a1));edge.position.set(9,.28,-2190);scene.add(edge);
@@ -82,8 +91,34 @@ for(let z=-2120;z>-2260;z-=24){const p=new THREE.Mesh(new THREE.BoxGeometry(15,.
 // Station building
 const building=new THREE.Mesh(new THREE.BoxGeometry(20,7,45),mat(0xb7b2a4));building.position.set(22,3.5,-2190);scene.add(building);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(23,.5,48),mat(0x46525b));roof.position.set(22,7.25,-2190);scene.add(roof);
+// Lokomotif + vagonlar (dış kameralarda görünür; önü yerel z=0, gövde +z yönüne uzar)
+const train=new THREE.Group();scene.add(train);train.visible=false;
+const locoBlue=mat(0x2a4a6b,.5,.35),coachBlue=mat(0x3d5a76,.55,.25),locoGrey=mat(0x8a9299,.6,.4),glassMat=mat(0x10181f,.15,.65),yellowMat=mat(0xf2c230,.5,.1),darkMetal=mat(0x1c2226,.6,.5);
+const headlightMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffedb0,emissiveIntensity:2.4});
+const tailMat=new THREE.MeshStandardMaterial({color:0x330b08,emissive:0xff2a1a,emissiveIntensity:1.8});
+function addBox(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function addWheel(parent,x,y,z){const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.22,18),darkMetal);w.rotation.z=Math.PI/2;w.position.set(x,y,z);w.castShadow=true;parent.add(w);return w;}
+function addBogie(parent,z){addBox(parent,2.0,.4,3.2,darkMetal,0,.75,z);for(const dz of [-1.1,1.1])for(const dx of [-1.05,1.05])addWheel(parent,dx,.45,z+dz);}
+const loco=new THREE.Group();train.add(loco);
+addBox(loco,3.0,.5,18,darkMetal,0,1.0,9);
+addBox(loco,3.1,2.6,17,locoBlue,0,2.8,9.5);
+addBox(loco,3.0,.25,16.5,locoGrey,0,4.2,9.5);
+addBox(loco,3.15,.7,12,glassMat,0,3.3,9.5);
+addBox(loco,2.6,.9,.12,glassMat,0,3.6,.98);
+addBox(loco,3.15,.5,.15,yellowMat,0,1.6,.95);
+addBox(loco,3.0,.4,.3,darkMetal,0,1.1,.9);
+for(const dx of [-.9,.9]){const hl=new THREE.Mesh(new THREE.CircleGeometry(.17,16),headlightMat);hl.rotation.y=Math.PI;hl.position.set(dx,2.2,.93);loco.add(hl);}
+addBogie(loco,3.5);addBogie(loco,14.5);
+addBox(loco,1.6,.1,1.2,darkMetal,0,4.35,12);
+const armL=addBox(loco,.07,.85,.07,darkMetal,-.5,4.75,12);armL.rotation.x=.5;
+const armR=addBox(loco,.07,.85,.07,darkMetal,.5,4.75,12);armR.rotation.x=-.5;
+addBox(loco,1.9,.08,.3,darkMetal,0,5.1,12);
+function makeCoach(withTail){const c=new THREE.Group();addBox(c,3.0,2.7,15,coachBlue,0,2.75,7.5);addBox(c,2.9,.25,14.6,locoGrey,0,4.2,7.5);addBox(c,3.05,.8,13.5,glassMat,0,3.2,7.5);addBogie(c,2.5);addBogie(c,12.5);if(withTail)for(const dx of [-.9,.9]){const tl=new THREE.Mesh(new THREE.CircleGeometry(.14,16),tailMat);tl.position.set(dx,1.8,15.02);c.add(tl);}return c;}
+const coach1=makeCoach(false);coach1.position.z=18.6;train.add(coach1);
+const coach2=makeCoach(true);coach2.position.z=34.2;train.add(coach2);
 // Cab geometry follows camera
 const cab=new THREE.Group();camera.add(cab);scene.add(camera);
+const headlight=new THREE.SpotLight(0xffe9b8,500,250,.45,.7,2);headlight.position.set(0,.2,.5);headlight.target.position.set(0,-.4,-30);camera.add(headlight);camera.add(headlight.target);headlight.visible=false;
 const dash=new THREE.Mesh(new THREE.BoxGeometry(2.8,.48,1.1),mat(0x202a30,.45,.4));dash.position.set(0,-1.0,-1.25);cab.add(dash);
 const hood=new THREE.Mesh(new THREE.BoxGeometry(2.8,.3,.3),mat(0x11191e));hood.position.set(0,-.68,-1.2);cab.add(hood);
 for(let x of [-1.2,1.2]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.12,2.4,.12),mat(0x182329));pillar.position.set(x,.05,-1.55);cab.add(pillar)}
@@ -93,35 +128,62 @@ camera.position.set(0,2.25,8);
 let cameraMode='cab';
 let speed=0,throttle=0,brake=0,position=0,direction=1,score=100,started=false,finished=false,viewYaw=0,viewPitch=0;
 const $=id=>document.getElementById(id),th=$('throttle'),br=$('brake');
-function setCamera(mode){cameraMode=mode;document.querySelectorAll('[data-camera]').forEach(b=>b.classList.toggle('active',b.dataset.camera===mode));cab.visible=mode==='cab';$('message').textContent=({cab:'MAKİNİST KABİNİ',front:'ÖN KAMERA',side:'YAN KAMERA',follow:'DIŞ TAKİP KAMERASI'})[mode]||'';}
+function setCamera(mode){cameraMode=mode;document.querySelectorAll('[data-camera]').forEach(b=>b.classList.toggle('active',b.dataset.camera===mode));cab.visible=mode==='cab';train.visible=mode!=='cab';headlight.visible=mode==='cab';$('message').textContent=({cab:'MAKİNİST KABİNİ',front:'ÖN KAMERA',side:'YAN KAMERA',follow:'DIŞ TAKİP KAMERASI'})[mode]||'';}
 document.querySelectorAll('[data-camera]').forEach(b=>b.addEventListener('click',()=>setCamera(b.dataset.camera)));
 let audioCtx=null,engineOsc=null,engineOsc2=null,engineGain=null,rollGain=null;
 function startTrainAudio(){if(audioCtx)return;try{audioCtx=new AudioContext();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=42;engineOsc2=audioCtx.createOscillator();engineOsc2.type='triangle';engineOsc2.frequency.value=84;engineGain=audioCtx.createGain();engineGain.gain.value=.0001;const mix=audioCtx.createGain();mix.gain.value=.055;engineOsc.connect(mix);engineOsc2.connect(mix);mix.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();engineOsc2.start();const n=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.22;const noise=audioCtx.createBufferSource();noise.buffer=n;noise.loop=true;const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=260;rollGain=audioCtx.createGain();rollGain.gain.value=.0001;noise.connect(filter);filter.connect(rollGain);rollGain.connect(audioCtx.destination);noise.start();}catch(e){audioCtx=null;}}
-function updateTrainAudio(){if(!audioCtx)return;const t=audioCtx.currentTime;const moving=Math.min(1,speed/12);engineOsc.frequency.setTargetAtTime(38+throttle*.85+speed*2.1,t,.12);engineOsc2.frequency.setTargetAtTime(76+throttle*1.3+speed*3.2,t,.12);engineGain.gain.setTargetAtTime(started?(.018+throttle/100*.055+moving*.018):.0001,t,.2);rollGain.gain.setTargetAtTime(moving*.075,t,.25);}
+function updateTrainAudio(){if(!audioCtx)return;const t=audioCtx.currentTime;const absSpd=Math.abs(speed);const moving=Math.min(1,absSpd/12);engineOsc.frequency.setTargetAtTime(38+throttle*.85+absSpd*2.1,t,.12);engineOsc2.frequency.setTargetAtTime(76+throttle*1.3+absSpd*3.2,t,.12);engineGain.gain.setTargetAtTime(started?(.018+throttle/100*.055+moving*.018):.0001,t,.2);rollGain.gain.setTargetAtTime(moving*.075,t,.25);}
 function playHorn(){if(!audioCtx)startTrainAudio();if(!audioCtx)return;const t=audioCtx.currentTime;for(const hz of [196,247]){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sawtooth';o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.08);g.gain.setValueAtTime(.09,t+.75);g.gain.exponentialRampToValueAtTime(.0001,t+1.25);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+1.3);}}
 function setThrottle(v){throttle=Math.max(0,Math.min(100,v));th.value=throttle;$('throttleVal').textContent=throttle+'%'}
 function setBrake(v){brake=Math.max(0,Math.min(100,v));br.value=brake;$('brakeVal').textContent=brake+'%';if(brake>0)setThrottle(0)}
 th.addEventListener('input',()=>setThrottle(+th.value));br.addEventListener('input',()=>setBrake(+br.value));
-$('forward').onclick=()=>{direction=1;$('direction').textContent='İLERİ';setBrake(0);if(throttle<25)setThrottle(35);$('message').textContent='İLERİ VİTES — çekiş veriliyor'};$('neutral').onclick=()=>{setThrottle(0);direction=0;$('direction').textContent='BOŞ'};
+$('forward').onclick=()=>{direction=1;$('direction').textContent='İLERİ';setBrake(0);if(throttle<25)setThrottle(35);$('message').textContent='İLERİ VİTES — çekiş veriliyor'};
+$('reverse').onclick=()=>{direction=-1;$('direction').textContent='GERİ';setBrake(0);if(throttle<20)setThrottle(25);$('message').textContent='GERİ VİTES — dikkatli manevra yapın'};
+$('neutral').onclick=()=>{setThrottle(0);direction=0;$('direction').textContent='BOŞ'};
 $('emergency').onclick=()=>{setBrake(100);score=Math.max(0,score-2);$('message').textContent='ACİL FREN DEVREDE'};
 $('horn').onclick=()=>playHorn();
-$('start').onclick=()=>{startTrainAudio();$('overlay').style.display='none';started=true;direction=1;$('direction').textContent='İLERİ';setBrake(0);setThrottle(35);$('message').textContent='SEFER BAŞLADI — çekiş kolunu artırarak hızlanın';};
-addEventListener('keydown',e=>{if(e.key.toLowerCase()==='w')setThrottle(throttle+5);if(e.key.toLowerCase()==='s')setThrottle(throttle-5);if(e.key.toLowerCase()==='x')setBrake(brake+10);if(e.key.toLowerCase()==='e')$('emergency').click();if(e.code==='Space')$('horn').click();if(e.key==='ArrowLeft')viewYaw=Math.min(.35,viewYaw+.04);if(e.key==='ArrowRight')viewYaw=Math.max(-.35,viewYaw-.04)});
+$('start').onclick=()=>{startTrainAudio();$('overlay').style.display='none';started=true;direction=1;$('direction').textContent='İLERİ';headlight.visible=cameraMode==='cab';setBrake(0);setThrottle(35);$('message').textContent='SEFER BAŞLADI — çekiş kolunu artırarak hızlanın';};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='w')setThrottle(throttle+5);if(k==='s')setThrottle(throttle-5);if(k==='x')setBrake(brake+10);if(k==='r')$('reverse').click();if(k==='e')$('emergency').click();if(e.code==='Space')$('horn').click();if(e.key==='ArrowLeft')viewYaw=Math.min(.35,viewYaw+.04);if(e.key==='ArrowRight')viewYaw=Math.max(-.35,viewYaw-.04)});
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging)return;viewYaw=Math.max(-.45,Math.min(.45,viewYaw-(e.clientX-lastX)*.0015));viewPitch=Math.max(-.16,Math.min(.16,viewPitch-(e.clientY-lastY)*.001));lastX=e.clientX;lastY=e.clientY});
 const clock=new THREE.Clock();let elapsed=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!finished){elapsed+=dt;
- const kmh=speed*3.6,grade=.004*Math.sin(position/180);
- const traction=direction===1?(throttle/100)*1.25:0;const braking=(brake/100)*1.8;
- const resistance=.025+speed*.012;const acceleration=traction-braking-resistance-grade*3.0;
- speed=Math.max(0,Math.min(42,speed+acceleration*dt));position+=speed*dt;
- if(cameraMode==='cab'){camera.position.set(0,2.25,8-position);camera.rotation.set(viewPitch,viewYaw,0);}else if(cameraMode==='front'){camera.position.set(0,3.3,-24-position);camera.lookAt(0,1,-55-position);}else if(cameraMode==='side'){camera.position.set(17,5,5-position);camera.lookAt(0,1,-18-position);}else{camera.position.set(0,9,22-position);camera.lookAt(0,1,-18-position);}updateTrainAudio();
- const remain=900-position;const red=remain<0;lamp.material.color.setHex(red?0xf02e24:0x18dc70);$('signalLamp').style.background=red?'#f02e24':'#3bd27a';$('signalLamp').style.color=red?'#f02e24':'#3bd27a';$('signalText').textContent=red?'SİNYAL GEÇİLDİ':'SİNYAL: SERBEST';
+ const grade=.004*Math.sin(position/180);
+ const traction=direction*(throttle/100)*1.25;
+ const braking=(brake/100)*1.8;
+ const resistance=(.025+Math.abs(speed)*.012)*Math.sign(speed);
+ let nextSpeed=speed+(traction-resistance-grade*3.0)*dt;
+ if(braking>0){
+  const dv=braking*dt;
+  nextSpeed=Math.abs(nextSpeed)<=dv?0:nextSpeed-Math.sign(nextSpeed)*dv;
+ }
+ speed=Math.max(-18,Math.min(42,nextSpeed));
+ position=Math.max(-200,position+speed*dt);
+ const kmh=Math.abs(speed)*3.6;
+ train.position.set(0,0,8-position);
+ sun.position.set(-100,180,-100-position);sun.target.position.set(0,0,-position);
+ if(cameraMode==='cab'){camera.position.set(0,2.25,8-position);camera.rotation.set(viewPitch,viewYaw,0);}else if(cameraMode==='front'){camera.position.set(0,3.3,-24-position);camera.lookAt(0,1,-55-position);}else if(cameraMode==='side'){camera.position.set(17,5,5-position);camera.lookAt(0,1,-18-position);}else{camera.position.set(0,9,26-position);camera.lookAt(0,2,8-position);}updateTrainAudio();
+ let activeSignal=signals[signals.length-1];
+ for(const s of signals){
+  const dist=s.pos-position;
+  if(s.state==='green'&&dist<260&&dist>20){s.state='red';s.timer=0;}
+  if(s.state==='red'&&dist>0&&dist<120&&Math.abs(speed)<.5){s.timer+=dt;if(s.timer>1.5)s.state='green';}
+  if(s.state==='red'&&dist<-2&&!s.violated){s.violated=true;score=Math.max(0,score-15);$('message').textContent='KIRMIZI SİNYAL İHLALİ! (-15 puan)';}
+  const isRed=s.state==='red';
+  s.redLamp.material.emissiveIntensity=isRed?2.2:.05;
+  s.greenLamp.material.emissiveIntensity=isRed?.05:1.8;
+  if(dist>-10&&dist<activeSignal.pos-position)activeSignal=s;
+ }
+ const sigRed=activeSignal.state==='red';
+ $('signalLamp').style.background=sigRed?'#f02e24':'#3bd27a';$('signalLamp').style.color=sigRed?'#f02e24':'#3bd27a';
+ $('signalText').textContent=sigRed?'SİNYAL: KIRMIZI (DUR)':'SİNYAL: SERBEST';
  const limit=position<650?120:position<1750?100:40;$('limitText').textContent='Hız limiti: '+limit+' km/sa';
- if(kmh>limit+2){score=Math.max(0,score-dt*1.8);$('message').textContent='HIZ İHLALİ — hızınızı düşürün';}else if(red&&position>920){score=Math.max(0,score-dt*12);$('message').textContent='KIRMIZI SİNYAL İHLALİ';}
- $('speed').textContent=Math.round(kmh);$('target').textContent=Math.round(throttle/100*120)+' km/sa';$('distance').textContent=(position/1000).toFixed(2)+' km';$('pressure').textContent=(5-brake*.035).toFixed(1)+' bar';$('power').textContent=Math.round(throttle/100*5600)+' kW';$('grade').textContent=(grade*100).toFixed(1)+'%';$('score').textContent=Math.round(score);
- $('clock').textContent='08:'+String(42+Math.floor(elapsed/60)).padStart(2,'0');
- if(position>2120&&position<2270&&speed<.7){finished=true;$('overlay').style.display='flex';$('card').innerHTML='<h1>SEFER TAMAMLANDI</h1><p>İzmit istasyonuna ulaştınız ve tren durdu.</p><p>Sefer puanı: '+Math.round(score)+'/100</p><button onclick="location.reload()">YENİ SEFER</button>'}
- if(position>2270&&speed>1){score=Math.max(0,score-dt*4);$('message').textContent='DURMA NOKTASINI AŞIYORSUNUZ — FREN YAPIN'}
+ if(kmh>limit+2){score=Math.max(0,score-dt*1.8);$('message').textContent='HIZ İHLALİ — hızınızı düşürün';}
+ $('speed').textContent=Math.round(kmh);$('target').textContent=Math.round(throttle/100*(direction===-1?65:120))+' km/sa';$('distance').textContent=(Math.max(0,position)/1000).toFixed(2)+' km';$('pressure').textContent=(5-brake*.035).toFixed(1)+' bar';$('power').textContent=Math.round(throttle/100*5600)+' kW';$('grade').textContent=(grade*100).toFixed(1)+'%';$('score').textContent=Math.round(score);
+ const totalMin=8*60+42+Math.floor(elapsed/60);
+ const hh=String(Math.floor(totalMin/60)%24).padStart(2,'0'),mm=String(totalMin%60).padStart(2,'0');
+ $('clock').textContent=hh+':'+mm;
+ if(position>2120&&position<2270&&Math.abs(speed)<.7){finished=true;$('overlay').style.display='flex';$('card').innerHTML='<h1>SEFER TAMAMLANDI</h1><p>İzmit istasyonuna ulaştınız ve tren durdu.</p><p>Sefer puanı: '+Math.round(score)+'/100</p><button onclick="location.reload()">YENİ SEFER</button>'}
+ if(position>2270&&Math.abs(speed)>1){score=Math.max(0,score-dt*4);$('message').textContent='DURMA NOKTASINI AŞIYORSUNUZ — FREN YAPIN'}
  }
  renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

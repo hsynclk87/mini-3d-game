@@ -68,7 +68,7 @@ try {
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
 
  const loader=new GLTFLoader();
- const modelUrl='/assets/model.glb';
+ const modelUrl='assets/model.glb';
  try{
    const gltf=await Promise.race([
      loader.loadAsync(modelUrl),
