@@ -103,7 +103,7 @@ const particleVel = Array.from({ length: particleCount }, () => new THREE.Vector
 
 const state = { altitude: 0, verticalSpeed: 0, horizontalSpeed: 0, fuel: 18000, maxFuel: 18000, throttle: 0, engine: false, y: 108, vy: 0, vx: 0, elapsed: 0, orbit: false };
 rocket.position.set(0, state.y, 0);
-let cameraYaw = .4, cameraPitch = .16, cameraDistance = 180, dragging = false, lastX = 0, lastY = 0;
+let cameraYaw = .4, cameraPitch = .16, cameraDistance = 118, dragging = false, lastX = 0, lastY = 0;
 const gravity = h => 9.81 * Math.pow(100 / Math.max(100, 100 + h), 2);
 const $ = id => document.getElementById(id);
 const throttleInput = $('throttle');
@@ -128,7 +128,7 @@ throttleInput.addEventListener('input', e => setThrottle(+e.target.value));
 renderer.domElement.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); });
 renderer.domElement.addEventListener('pointermove', e => { if (!dragging) return; cameraYaw -= (e.clientX - lastX) * .005; cameraPitch = THREE.MathUtils.clamp(cameraPitch + (e.clientY - lastY) * .004, -.35, 1.05); lastX = e.clientX; lastY = e.clientY; });
 renderer.domElement.addEventListener('pointerup', () => dragging = false);
-renderer.domElement.addEventListener('wheel', e => { cameraDistance = THREE.MathUtils.clamp(cameraDistance + e.deltaY * .08, 75, 480); }, { passive: true });
+renderer.domElement.addEventListener('wheel', e => { cameraDistance = THREE.MathUtils.clamp(cameraDistance + e.deltaY * .08, 48, 360); }, { passive: true });
 addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); setEngine(!state.engine); } if (e.key.toLowerCase() === 'w') setThrottle(state.throttle + 3); if (e.key.toLowerCase() === 's') setThrottle(state.throttle - 3); if (e.key.toLowerCase() === 'r') reset(); });
 
 function updateParticles(dt) {
