@@ -60,7 +60,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb3c0);scene.f
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1800);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdcecff,0x52604c,2.0));
-const sun=new THREE.DirectionalLight(0xffe0b0,2.6);sun.position.set(-100,180,-180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe0b0,2.6);sun.position.set(-100,180,-180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);scene.add(sun.target);
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const ground= new THREE.Mesh(new THREE.PlaneGeometry(1500,2600),mat(0x52634d));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.65,-1000);ground.receiveShadow=true;scene.add(ground);
 const ballast=new THREE.Mesh(new THREE.BoxGeometry(9,.28,2500),mat(0x62615c));ballast.position.set(0,-.35,-1200);scene.add(ballast);
@@ -142,13 +142,13 @@ $('reverse').onclick=()=>{direction=-1;$('direction').textContent='GERİ';setBra
 $('neutral').onclick=()=>{setThrottle(0);direction=0;$('direction').textContent='BOŞ'};
 $('emergency').onclick=()=>{setBrake(100);score=Math.max(0,score-2);$('message').textContent='ACİL FREN DEVREDE'};
 $('horn').onclick=()=>playHorn();
-$('start').onclick=()=>{startTrainAudio();$('overlay').style.display='none';started=true;direction=1;$('direction').textContent='İLERİ';headlight.visible=cameraMode==='cab';setBrake(0);setThrottle(35);$('message').textContent='SEFER BAŞLADI — çekiş kolunu artırarak hızlanın';};
+$('start').onclick=()=>{startTrainAudio();$('overlay').style.display='none';started=true;direction=1;$('direction').textContent='İLERİ';headlight.visible=cameraMode==='cab';setBrake(0);setThrottle(55);$('message').textContent='SEFER BAŞLADI — çekiş kolunu artırarak hızlanın';};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='w')setThrottle(throttle+5);if(k==='s')setThrottle(throttle-5);if(k==='x')setBrake(brake+10);if(k==='r')$('reverse').click();if(k==='e')$('emergency').click();if(e.code==='Space')$('horn').click();if(e.key==='ArrowLeft')viewYaw=Math.min(.35,viewYaw+.04);if(e.key==='ArrowRight')viewYaw=Math.max(-.35,viewYaw-.04)});
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging)return;viewYaw=Math.max(-.45,Math.min(.45,viewYaw-(e.clientX-lastX)*.0015));viewPitch=Math.max(-.16,Math.min(.16,viewPitch-(e.clientY-lastY)*.001));lastX=e.clientX;lastY=e.clientY});
 const clock=new THREE.Clock();let elapsed=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!finished){elapsed+=dt;
  const grade=.004*Math.sin(position/180);
- const traction=direction*(throttle/100)*1.25;
+ const traction=direction*(throttle/100)*2.2;
  const braking=(brake/100)*1.8;
  const resistance=(.025+Math.abs(speed)*.012)*Math.sign(speed);
  let nextSpeed=speed+(traction-resistance-grade*3.0)*dt;
