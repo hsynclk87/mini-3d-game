@@ -96,10 +96,27 @@ const groundMat=new THREE.MeshStandardMaterial({color:0xffffff,map:grassMap,roug
 const ballastMat=new THREE.MeshStandardMaterial({color:0xb1aaa0,map:ballastMap,roughness:.98});
 const sleeperMat=new THREE.MeshStandardMaterial({color:0x9a8b76,map:woodMap,roughness:.96});
 const ground= new THREE.Mesh(new THREE.PlaneGeometry(1500,2600),groundMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.65,-1000);ground.receiveShadow=true;scene.add(ground);
-const ballast=new THREE.Mesh(new THREE.BoxGeometry(9,.28,2500),ballastMat);ballast.position.set(0,-.35,-1200);ballast.receiveShadow=true;scene.add(ballast);
-const railMat=new THREE.MeshStandardMaterial({color:0x89949a,roughness:.24,metalness:.88}), steel=mat(0x303a40,.32,.78);
-for(const x of [-.78,.78]){const foot=new THREE.Mesh(new THREE.BoxGeometry(.24,.055,2500),railMat);foot.position.set(x,-.205,-1200);scene.add(foot);const web=new THREE.Mesh(new THREE.BoxGeometry(.105,.19,2500),railMat);web.position.set(x,-.08,-1200);web.castShadow=true;scene.add(web);const head=new THREE.Mesh(new THREE.BoxGeometry(.16,.055,2500),railMat);head.position.set(x,.04,-1200);head.castShadow=true;scene.add(head)}
-const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.45,.16,.25),sleeperMat,5000);const sleeperDummy=new THREE.Object3D();for(let i=0;i<5000;i++){sleeperDummy.position.set(0,-.22,-.5-i*.5);sleeperDummy.rotation.set(0,0,0);sleeperDummy.updateMatrix();sleepers.setMatrixAt(i,sleeperDummy.matrix);}sleepers.instanceMatrix.needsUpdate=true;sleepers.castShadow=true;sleepers.receiveShadow=true;scene.add(sleepers);
+const trackRoot=new THREE.Group();scene.add(trackRoot);
+const trackLoader=new GLTFLoader();
+const TRACK_MODEL_URL='https://tevy.dev/models/rail-track-straight/v1/lod1.glb';
+function buildFallbackTrack(){
+ const ballast=new THREE.Mesh(new THREE.BoxGeometry(9,.28,2500),mat(0x625f59,.98));ballast.position.set(0,-.35,-1200);trackRoot.add(ballast);
+ const railMat=new THREE.MeshStandardMaterial({color:0x89949a,roughness:.24,metalness:.88}),wood=mat(0x514235,.96),steel=mat(0x303a40,.32,.78);
+ for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.25,2500),railMat);rail.position.set(x,-.06,-1200);trackRoot.add(rail);}
+ const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.45,.16,.25),wood,5000),dummy=new THREE.Object3D();
+ for(let i=0;i<5000;i++){dummy.position.set(0,-.22,-.5-i*.5);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix);}
+ sleepers.instanceMatrix.needsUpdate=true;sleepers.receiveShadow=true;trackRoot.add(sleepers);
+}
+buildFallbackTrack();
+trackLoader.load(TRACK_MODEL_URL,gltf=>{
+ const model=gltf.scene;model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),center=new THREE.Vector3();bounds.getCenter(center);
+ model.position.set(-center.x,-.65-bounds.min.y,-center.z);model.updateMatrixWorld(true);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ trackRoot.clear();
+ for(let i=0;i<250;i++){const segment=model.clone(true);segment.position.z-=5+i*10;trackRoot.add(segment);}
+ console.info('Detailed CC0 railway track loaded: 250 x 10m segments');
+},undefined,error=>console.error('Detailed track model failed; procedural track retained',error));
 const natureLoader=new GLTFLoader();
 const TREE_MODEL_URL='https://tevy.dev/models/plane-tree/v1/lod2.glb';
 const ROCK_MODEL_URL='https://www.innerscene.com/api/library/river-rock-bfea3f8a/download';
@@ -182,42 +199,41 @@ for(let z=-2120;z>-2260;z-=24){const p=new THREE.Mesh(new THREE.BoxGeometry(15,.
 // Station building
 const building=new THREE.Mesh(new THREE.BoxGeometry(20,7,45),mat(0xb7b2a4));building.position.set(22,3.5,-2190);scene.add(building);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(23,.5,48),mat(0x46525b));roof.position.set(22,7.25,-2190);scene.add(roof);
-// Lokomotif + vagonlar (dış kameralarda görünür; önü yerel z=0, gövde +z yönüne uzar)
+// High-detail CC0 steam locomotive, coal tender and passenger coaches.
 const train=new THREE.Group();scene.add(train);train.visible=false;
-const locoBlue=mat(0x202528,.48,.48),coachBlue=mat(0x34495b,.62,.18),locoGrey=mat(0x41494b,.55,.62),glassMat=new THREE.MeshStandardMaterial({color:0x18232a,roughness:.12,metalness:.38,transparent:true,opacity:.88}),yellowMat=mat(0xb72d20,.5,.2),darkMetal=mat(0x202426,.48,.78),brass=mat(0x94713e,.42,.68),boilerMat=mat(0x242728,.4,.72),redPaint=mat(0x762b25,.52,.28);
+const trainAssetLoader=new GLTFLoader();
+const STEAM_LOCO_URL='https://tevy.dev/models/steam-locomotive/v1/lod0.glb';
+const STEAM_TENDER_URL='https://tevy.dev/models/steam-tender/v1/lod0.glb';
+const PASSENGER_COACH_URL='https://tevy.dev/models/passenger-coach/v1/lod0.glb';
+const wheelParts=[];
+let locomotiveRoot=null;
+function normalizeRailVehicle(gltf){
+ const model=gltf.scene;
+ model.rotation.y=Math.PI; // orient the locomotive nose toward the route (-Z)
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),center=new THREE.Vector3();bounds.getCenter(center);
+ model.position.set(-center.x,-bounds.min.y,-center.z);
+ model.updateMatrixWorld(true);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return model;
+}
+function loadRailVehicle(url,z,label,onReady){
+ trainAssetLoader.load(url,gltf=>{
+  const model=normalizeRailVehicle(gltf);model.position.z+=z;train.add(model);
+  if(label==='locomotive'){locomotiveRoot=model;model.traverse(o=>{if(/^(wheelset|driver)_/i.test(o.name))wheelParts.push(o);});}
+  if(cameraMode!=='cab')train.visible=true;
+  console.info(label+' loaded:',url,'animations:',gltf.animations.length);
+  if(onReady)onReady(model,gltf);
+ },undefined,error=>console.error(label+' model could not load:',error));
+}
+loadRailVehicle(STEAM_LOCO_URL,0,'locomotive');
+loadRailVehicle(STEAM_TENDER_URL,13.2,'coal tender');
+loadRailVehicle(PASSENGER_COACH_URL,23.5,'passenger coach 1');
+loadRailVehicle(PASSENGER_COACH_URL,51.5,'passenger coach 2');
+const smokePuffs=[];
+for(let i=0;i<16;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.32,14,10),new THREE.MeshBasicMaterial({color:0x777d80,transparent:true,opacity:.2,depthWrite:false}));puff.visible=false;train.add(puff);smokePuffs.push(puff);}
 const headlightMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffedb0,emissiveIntensity:2.4});
 const tailMat=new THREE.MeshStandardMaterial({color:0x330b08,emissive:0xff2a1a,emissiveIntensity:1.8});
-function addBox(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-function addWheel(parent,x,y,z){const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.22,18),darkMetal);w.rotation.z=Math.PI/2;w.position.set(x,y,z);w.castShadow=true;parent.add(w);return w;}
-function addBogie(parent,z){addBox(parent,2.0,.4,3.2,darkMetal,0,.75,z);for(const dz of [-1.1,1.1])for(const dx of [-1.05,1.05])addWheel(parent,dx,.45,z+dz);}
-const loco=new THREE.Group();train.add(loco);
-// Kömürlü buharlı lokomotif: siyah kazan, kırmızı şasi, pirinç detaylar
-addBox(loco,3.25,.48,18,darkMetal,0,1.05,9);addBox(loco,3.35,.22,17,redPaint,0,1.42,9);
-const boiler=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,11.2,48),boilerMat);boiler.rotation.x=Math.PI/2;boiler.position.set(0,3.05,7);boiler.castShadow=true;boiler.receiveShadow=true;loco.add(boiler);
-// Boiler piping, handrails and evenly spaced rivets add scale and mechanical detail.
-for(const side of [-1,1]){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,9.1,10),brass);pipe.rotation.x=Math.PI/2;pipe.position.set(side*1.02,3.35,7.1);loco.add(pipe);const rail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,8.5,8),brass);rail.rotation.x=Math.PI/2;rail.position.set(side*1.25,2.35,7.2);loco.add(rail);for(let j=0;j<20;j++){const rivet=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),brass);rivet.position.set(side*1.105,3.05+.22*Math.sin(j*.55),1.9+j*.53);loco.add(rivet);}}
-const smokebox=new THREE.Mesh(new THREE.CylinderGeometry(1.17,1.17,1.45,32),darkMetal);smokebox.rotation.x=Math.PI/2;smokebox.position.set(0,3.05,1.65);loco.add(smokebox);
-const frontDoor=new THREE.Mesh(new THREE.CircleGeometry(.83,32),darkMetal);frontDoor.position.set(0,3.05,.89);frontDoor.rotation.y=Math.PI;loco.add(frontDoor);
-const chimneyBase=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,.45,20),darkMetal);chimneyBase.position.set(0,4.15,2);loco.add(chimneyBase);
-const chimney=new THREE.Mesh(new THREE.CylinderGeometry(.25,.34,1.25,20),darkMetal);chimney.position.set(0,4.95,2);loco.add(chimney);
-const chimneyLip=new THREE.Mesh(new THREE.CylinderGeometry(.43,.34,.18,20),boilerMat);chimneyLip.position.set(0,5.61,2);loco.add(chimneyLip);
-for(const z of [5.1,9]){const dome=new THREE.Mesh(new THREE.SphereGeometry(.48,20,14),brass);dome.scale.y=1.25;dome.position.set(0,4.15,z);loco.add(dome);}
-const valve=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.55,12),brass);valve.position.set(0,4.45,10.5);loco.add(valve);
-// Makinist kabini ve arka kömür haznesi
-addBox(loco,3.05,2.65,4.3,locoBlue,0,3,14.2);addBox(loco,3.12,.18,4.4,redPaint,0,4.38,14.2);
-addBox(loco,2.35,1.35,.12,glassMat,0,3.35,12.02);addBox(loco,2.35,1.35,.12,glassMat,0,3.35,16.38);addBox(loco,2,1.35,.12,glassMat,0,3.35,14.2);
-addBox(loco,1.75,1.1,1.25,mat(0x29221c),0,4.15,16.9);
-// Ön tampon, farlar ve pilot ızgarası
-addBox(loco,2.8,.22,.35,redPaint,0,1.3,.48);
-const pilot=new THREE.Mesh(new THREE.ConeGeometry(1.55,.9,4),redPaint);pilot.rotation.y=Math.PI/4;pilot.rotation.x=Math.PI/2;pilot.scale.set(1,.35,1);pilot.position.set(0,1.15,.05);loco.add(pilot);
-for(const dx of [-.92,.92]){const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.18,20),brass);lamp.rotation.x=Math.PI/2;lamp.position.set(dx,2.2,.82);loco.add(lamp);const hl=new THREE.Mesh(new THREE.CircleGeometry(.16,16),headlightMat);hl.rotation.y=Math.PI;hl.position.set(dx,2.2,.91);loco.add(hl);}
-// Büyük tahrik tekerlekleri ve yan biyel kolları
-for(const dx of [-1.72,1.72]){for(const z of [5,8,11]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.82,.82,.22,32),darkMetal);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,1.05,z);wheel.castShadow=true;loco.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.25,20),brass);hub.rotation.z=Math.PI/2;hub.position.set(dx*1.04,1.05,z);loco.add(hub);}addBox(loco,.12,.16,6.1,brass,dx,1.05,8);}
-addBogie(loco,3);addBogie(loco,14.6);
-const smokePuffs=[];for(let i=0;i<18;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshBasicMaterial({color:0x777d80,transparent:true,opacity:.2,depthWrite:false}));puff.visible=false;loco.add(puff);smokePuffs.push(puff);}
-function makeCoach(withTail){const c=new THREE.Group();addBox(c,3.0,2.7,15,coachBlue,0,2.75,7.5);addBox(c,2.9,.25,14.6,locoGrey,0,4.2,7.5);for(let wi=0;wi<7;wi++){const wz=1.25+wi*1.95;const pane=addBox(c,2.88,1.05,.07,glassMat,0,3.25,wz);pane.material=glassMat;for(const dx of [-1.48,1.48])addBox(c,.075,1.18,.12,steel,dx,3.25,wz);addBox(c,3.0,.07,.12,steel,0,3.84,wz);addBox(c,3.0,.07,.12,steel,0,2.66,wz);}addBogie(c,2.5);addBogie(c,12.5);if(withTail)for(const dx of [-.9,.9]){const tl=new THREE.Mesh(new THREE.CircleGeometry(.14,16),tailMat);tl.position.set(dx,1.8,15.02);c.add(tl);}return c;}
-const coach1=makeCoach(false);coach1.position.z=18.6;train.add(coach1);
-const coach2=makeCoach(true);coach2.position.z=34.2;train.add(coach2);
 // Cab geometry follows camera
 const cab=new THREE.Group();camera.add(cab);scene.add(camera);
 const headlight=new THREE.SpotLight(0xffe9b8,500,250,.45,.7,2);headlight.position.set(0,.2,.5);headlight.target.position.set(0,-.4,-30);camera.add(headlight);camera.add(headlight.target);headlight.visible=false;
@@ -262,7 +278,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  position=Math.max(-200,position+speed*dt);
  const kmh=Math.abs(speed)*3.6;
  train.position.set(0,0,8-position);
- for(let i=0;i<smokePuffs.length;i++){const puff=smokePuffs[i],phase=(elapsed*.9+i*.19)%2.8;puff.visible=throttle>2&&started;puff.position.set(Math.sin(phase*2+i)*(.12+phase*.12),5.75+phase*1.45,1.75-phase*.12);puff.scale.setScalar(.45+phase*.55);puff.material.opacity=(throttle/100)*.18*(1-phase/3);}
+ for(let i=0;i<smokePuffs.length;i++){const puff=smokePuffs[i],phase=(elapsed*.9+i*.19)%2.8;puff.visible=throttle>2&&started;puff.position.set(Math.sin(phase*2+i)*(.12+phase*.12),4.45+phase*1.45,-5.3-phase*.42);puff.scale.setScalar(.45+phase*.55);puff.material.opacity=(throttle/100)*.18*(1-phase/3);}for(const wheel of wheelParts)wheel.rotation.x+=speed*dt*.22;
  sun.position.set(-100,180,-100-position);sun.target.position.set(0,0,-position);
  if(cameraMode==='cab'){camera.position.set(0,2.25,8-position);camera.rotation.set(viewPitch,viewYaw,0);}else if(cameraMode==='front'){camera.position.set(0,4.2,-16-position);camera.lookAt(0,2.5,16-position);}else if(cameraMode==='side'){camera.position.set(22,6.5,28-position);camera.lookAt(0,2.5,28-position);}else{camera.position.set(0,11,74-position);camera.lookAt(0,2.5,22-position);}updateTrainAudio();
  let activeSignal=signals[signals.length-1];
