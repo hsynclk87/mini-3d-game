@@ -128,7 +128,7 @@ camera.position.set(0,2.25,8);
 let cameraMode='cab';
 let speed=0,throttle=0,brake=0,position=0,direction=1,score=100,started=false,finished=false,viewYaw=0,viewPitch=0;
 const $=id=>document.getElementById(id),th=$('throttle'),br=$('brake');
-function setCamera(mode){cameraMode=mode;document.querySelectorAll('[data-camera]').forEach(b=>b.classList.toggle('active',b.dataset.camera===mode));cab.visible=mode==='cab';train.visible=mode!=='cab';headlight.visible=mode==='cab';$('message').textContent=({cab:'MAKİNİST KABİNİ',front:'ÖN KAMERA',side:'YAN KAMERA',follow:'DIŞ TAKİP KAMERASI'})[mode]||'';}
+function setCamera(mode){cameraMode=mode;document.querySelectorAll('[data-camera]').forEach(b=>b.classList.toggle('active',b.dataset.camera===mode));cab.visible=mode==='cab';train.visible=mode!=='cab';headlight.visible=mode==='cab';train.position.set(0,0,8-position);$('message').textContent=({cab:'MAKİNİST KABİNİ',front:'ÖN KAMERA',side:'YAN KAMERA',follow:'DIŞ TAKİP KAMERASI'})[mode]||'';}
 document.querySelectorAll('[data-camera]').forEach(b=>b.addEventListener('click',()=>setCamera(b.dataset.camera)));
 let audioCtx=null,engineOsc=null,engineOsc2=null,engineGain=null,rollGain=null;
 function startTrainAudio(){if(audioCtx)return;try{audioCtx=new AudioContext();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=42;engineOsc2=audioCtx.createOscillator();engineOsc2.type='triangle';engineOsc2.frequency.value=84;engineGain=audioCtx.createGain();engineGain.gain.value=.0001;const mix=audioCtx.createGain();mix.gain.value=.055;engineOsc.connect(mix);engineOsc2.connect(mix);mix.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();engineOsc2.start();const n=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.22;const noise=audioCtx.createBufferSource();noise.buffer=n;noise.loop=true;const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=260;rollGain=audioCtx.createGain();rollGain.gain.value=.0001;noise.connect(filter);filter.connect(rollGain);rollGain.connect(audioCtx.destination);noise.start();}catch(e){audioCtx=null;}}
@@ -161,7 +161,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const kmh=Math.abs(speed)*3.6;
  train.position.set(0,0,8-position);
  sun.position.set(-100,180,-100-position);sun.target.position.set(0,0,-position);
- if(cameraMode==='cab'){camera.position.set(0,2.25,8-position);camera.rotation.set(viewPitch,viewYaw,0);}else if(cameraMode==='front'){camera.position.set(0,3.3,-24-position);camera.lookAt(0,1,-55-position);}else if(cameraMode==='side'){camera.position.set(17,5,5-position);camera.lookAt(0,1,-18-position);}else{camera.position.set(0,9,26-position);camera.lookAt(0,2,8-position);}updateTrainAudio();
+ if(cameraMode==='cab'){camera.position.set(0,2.25,8-position);camera.rotation.set(viewPitch,viewYaw,0);}else if(cameraMode==='front'){camera.position.set(0,4.2,-16-position);camera.lookAt(0,2.5,16-position);}else if(cameraMode==='side'){camera.position.set(22,6.5,28-position);camera.lookAt(0,2.5,28-position);}else{camera.position.set(0,11,74-position);camera.lookAt(0,2.5,22-position);}updateTrainAudio();
  let activeSignal=signals[signals.length-1];
  for(const s of signals){
   const dist=s.pos-position;
