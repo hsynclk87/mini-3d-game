@@ -6,3 +6,15 @@
 @media(max-height:560px) and (min-width:761px){.hud{inset:60px 10px 32px}.mission{transform:translateX(-50%) scale(.82);transform-origin:top center}.panel{padding:7px 9px}.metric{padding:3px 0}}
 
 .mission-select-label{display:block;color:#91a5b8;font-size:7px;letter-spacing:1.2px;margin:8px 0 5px}#mission{width:100%;background:#0b1927;color:#dceefa;border:1px solid var(--line);padding:7px;font:600 8px Inter;letter-spacing:.7px;margin-bottom:8px}#mission-description{margin-top:0}.mission{width:250px}@media(max-width:760px){.mission{width:145px}#mission{font-size:6px;padding:5px}.mission-select-label{font-size:5px;margin:5px 0 3px}.mission #mission-description{display:none}}
+
+/* Always-visible vehicle marker: remains available even if WebGL or the 3D module fails. */
+.rocket-fallback{position:fixed;z-index:1;left:50%;top:53%;width:34px;height:150px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 12px rgba(105,205,239,.32))}
+.rocket-body{position:absolute;left:8px;top:23px;width:18px;height:96px;border-radius:9px 9px 4px 4px;background:linear-gradient(90deg,#647987 0%,#f0f4f3 24%,#b9c8cd 55%,#526574 100%);border:1px solid #dce8ec}
+.rocket-nose{position:absolute;left:8px;top:0;width:18px;height:26px;background:linear-gradient(90deg,#748794,#f3f5f2 45%,#667985);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.rocket-body i{position:relative;display:block;top:24px;height:3px;margin:0 1px 17px;background:#8ba5b3;opacity:.9}
+.rocket-fin{position:absolute;top:91px;width:13px;height:30px;background:linear-gradient(90deg,#263b4a,#8295a0);border:1px solid #a4b3ba}
+.rocket-fin.left{left:0;clip-path:polygon(100% 0,100% 100%,0 100%,25% 38%)}
+.rocket-fin.right{right:0;clip-path:polygon(0 0,100% 38%,100% 100%,0 100%)}
+.rocket-engine{position:absolute;left:11px;top:116px;width:12px;height:12px;background:#293b48;border:2px solid #a8b9c2;border-radius:0 0 4px 4px}
+.rocket-flame{position:absolute;left:12px;top:126px;width:10px;height:24px;background:linear-gradient(#fff6c9,#ffad45 55%,rgba(255,91,32,0));clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 0 7px #ff9d42);opacity:.9}
+@media(max-width:760px){.rocket-fallback{top:52%;transform:translate(-50%,-50%) scale(.8)}}
