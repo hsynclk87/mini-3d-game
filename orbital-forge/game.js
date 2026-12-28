@@ -1,199 +1,45 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
-
-const sceneRoot = document.querySelector('#scene');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x030813);
-scene.fog = new THREE.FogExp2(0x030813, 0.00042);
-const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 12000);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-sceneRoot.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0x9ccaff, 0x172033, 1.35));
-const sun = new THREE.DirectionalLight(0xffe4c0, 3.1);
-sun.position.set(-500, 900, 400);
-scene.add(sun);
-const fill = new THREE.PointLight(0x347dff, 1800, 2400);
-fill.position.set(500, 100, -700); scene.add(fill);
-
-// Starfield
-const starGeo = new THREE.BufferGeometry(), starPositions = [];
-for (let i = 0; i < 4200; i++) {
-  const v = new THREE.Vector3().randomDirection().multiplyScalar(3600 + Math.random() * 5000);
-  starPositions.push(v.x, v.y, v.z);
-}
-starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
-const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xc8e5ff, size: 2.1, sizeAttenuation: true }));
-scene.add(stars);
-
-// Earth: layered sphere, procedural cloud shell and luminous atmosphere
-const earthGroup = new THREE.Group(); scene.add(earthGroup);
-const earthMat = new THREE.MeshStandardMaterial({ color: 0x1b5d9a, roughness: .82, metalness: .02 });
-const earth = new THREE.Mesh(new THREE.SphereGeometry(100, 96, 64), earthMat); earthGroup.add(earth);
-const landMat = new THREE.MeshStandardMaterial({ color: 0x3b7952, roughness: 1 });
-for (let i = 0; i < 30; i++) {
-  const patch = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), landMat);
-  const d = new THREE.Vector3().randomDirection();
-  patch.position.copy(d.multiplyScalar(99.9));
-  patch.scale.set(THREE.MathUtils.randFloat(8, 22), THREE.MathUtils.randFloat(3, 8), THREE.MathUtils.randFloat(7, 18));
-  patch.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize());
-  earthGroup.add(patch);
-}
-const cloudMat = new THREE.MeshStandardMaterial({ color: 0xe7f4ff, transparent: true, opacity: .13, roughness: 1, depthWrite: false });
-const clouds = new THREE.Mesh(new THREE.SphereGeometry(101.3, 64, 48), cloudMat); earthGroup.add(clouds);
-const atmo = new THREE.Mesh(new THREE.SphereGeometry(103.4, 64, 48), new THREE.MeshBasicMaterial({ color: 0x258cff, transparent: true, opacity: .09, side: THREE.BackSide }));
-earthGroup.add(atmo);
-earthGroup.position.set(0, 0, 0);
-
-// Launch platform and tower
-const metal = new THREE.MeshStandardMaterial({ color: 0x687989, metalness: .78, roughness: .32 });
-const darkMetal = new THREE.MeshStandardMaterial({ color: 0x182433, metalness: .65, roughness: .4 });
-const pad = new THREE.Mesh(new THREE.CylinderGeometry(12, 14, 2.2, 48), darkMetal);
-pad.position.set(0, 102, 0); scene.add(pad);
-const tower = new THREE.Group(); scene.add(tower);
-const towerBase = new THREE.Mesh(new THREE.BoxGeometry(3, 32, 3), metal);
-towerBase.position.set(10, 118, 0); tower.add(towerBase);
-for (let y = 105; y < 133; y += 7) {
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(9, 1.1, 2), darkMetal);
-  arm.position.set(5.5, y, 0); tower.add(arm);
-}
-
-// Rocket model
-const rocket = new THREE.Group(); scene.add(rocket);
-const white = new THREE.MeshStandardMaterial({ color: 0xe6edf4, metalness: .35, roughness: .3 });
-const black = new THREE.MeshStandardMaterial({ color: 0x202a35, metalness: .72, roughness: .25 });
-const silver = new THREE.MeshStandardMaterial({ color: 0x9caebb, metalness: .85, roughness: .22 });
-const body = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 31, 32), white); body.position.y = 17; rocket.add(body);
-const interstage = new THREE.Mesh(new THREE.CylinderGeometry(2.42, 2.42, 2.4, 32), black); interstage.position.y = 33; rocket.add(interstage);
-const nose = new THREE.Mesh(new THREE.ConeGeometry(2.4, 7, 32), silver); nose.position.y = 37.7; rocket.add(nose);
-const engineSection = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.6, 3.4, 32), black); engineSection.position.y = 1.3; rocket.add(engineSection);
-for (let i = 0; i < 4; i++) {
-  const a = i * Math.PI / 2;
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(.55, 5.8, 4.6), black);
-  fin.position.set(Math.sin(a) * 2.2, 4.3, Math.cos(a) * 2.2); fin.rotation.y = a; rocket.add(fin);
-}
-for (let i = 0; i < 9; i++) {
-  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.19, .24, 1.8, 12), silver);
-  const a = i * Math.PI * 2 / 9;
-  pipe.position.set(Math.sin(a) * 1.45, -.8, Math.cos(a) * 1.45); rocket.add(pipe);
-}
-const windowMat = new THREE.MeshStandardMaterial({ color: 0x5edfff, emissive: 0x123c55, metalness: .8, roughness: .1 });
-const windowMesh = new THREE.Mesh(new THREE.SphereGeometry(.62, 24, 16), windowMat);
-windowMesh.position.set(0, 27, 2.25); windowMesh.scale.set(1, 1.1, .35); rocket.add(windowMesh);
-
-// Exhaust flame and particles
-const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8a25, transparent: true, opacity: .9 });
-const flameCoreMat = new THREE.MeshBasicMaterial({ color: 0xeafaff, transparent: true, opacity: .85 });
-const flame = new THREE.Mesh(new THREE.ConeGeometry(2.1, 22, 24), flameMat);
-flame.rotation.x = Math.PI; flame.position.y = -12; rocket.add(flame);
-const flameCore = new THREE.Mesh(new THREE.ConeGeometry(.9, 13, 20), flameCoreMat);
-flameCore.rotation.x = Math.PI; flameCore.position.y = -7.5; rocket.add(flameCore);
-flame.visible = flameCore.visible = false;
-const particleCount = 420;
-const particleGeo = new THREE.BufferGeometry(), particleData = new Float32Array(particleCount * 3);
-for (let i = 0; i < particleCount; i++) particleData[i * 3 + 1] = -10000;
-particleGeo.setAttribute('position', new THREE.BufferAttribute(particleData, 3));
-const particleMat = new THREE.PointsMaterial({ color: 0xffa65b, size: 2.8, transparent: true, opacity: .65, depthWrite: false });
-const exhaustParticles = new THREE.Points(particleGeo, particleMat); scene.add(exhaustParticles);
-const particleVel = Array.from({ length: particleCount }, () => new THREE.Vector3());
-
-const state = { altitude: 0, verticalSpeed: 0, horizontalSpeed: 0, fuel: 18000, maxFuel: 18000, throttle: 0, engine: false, y: 108, vy: 0, vx: 0, elapsed: 0, orbit: false };
-rocket.position.set(0, state.y, 0);
-let cameraYaw = .4, cameraPitch = .16, cameraDistance = 118, dragging = false, lastX = 0, lastY = 0;
-const gravity = h => 9.81 * Math.pow(100 / Math.max(100, 100 + h), 2);
-const $ = id => document.getElementById(id);
-const throttleInput = $('throttle');
-function setThrottle(v) { state.throttle = THREE.MathUtils.clamp(v, 0, 100); throttleInput.value = state.throttle; $('throttle-value').textContent = Math.round(state.throttle) + '%'; }
-function setEngine(on) {
-  state.engine = !!on && state.fuel > 0;
-  $('engine').innerHTML = state.engine ? 'SHUT DOWN ENGINE <span>Ⅱ</span>' : 'IGNITE ENGINE <span>↗</span>';
-  $('engine-status').textContent = state.engine ? 'RUNNING' : (state.fuel <= 0 ? 'FUEL DEPLETED' : 'STANDBY');
-  $('engine-status').className = state.engine ? 'good' : 'warn';
-  flame.visible = flameCore.visible = state.engine;
-}
-function reset() {
-  Object.assign(state, { altitude: 0, verticalSpeed: 0, horizontalSpeed: 0, fuel: state.maxFuel, throttle: 0, engine: false, y: 108, vy: 0, vx: 0, elapsed: 0, orbit: false });
-  setThrottle(0); setEngine(false); rocket.position.set(0, state.y, 0); rocket.rotation.set(0, 0, 0);
-  $('mission-state').textContent = 'MISSION READY'; $('mission-state').style.color = 'var(--cyan)';
-}
-$('engine').addEventListener('click', () => setEngine(!state.engine));
-$('plus').addEventListener('click', () => setThrottle(state.throttle + 10));
-$('minus').addEventListener('click', () => setThrottle(state.throttle - 10));
-$('reset').addEventListener('click', reset);
-throttleInput.addEventListener('input', e => setThrottle(+e.target.value));
-renderer.domElement.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); });
-renderer.domElement.addEventListener('pointermove', e => { if (!dragging) return; cameraYaw -= (e.clientX - lastX) * .005; cameraPitch = THREE.MathUtils.clamp(cameraPitch + (e.clientY - lastY) * .004, -.35, 1.05); lastX = e.clientX; lastY = e.clientY; });
-renderer.domElement.addEventListener('pointerup', () => dragging = false);
-renderer.domElement.addEventListener('wheel', e => { cameraDistance = THREE.MathUtils.clamp(cameraDistance + e.deltaY * .08, 48, 360); }, { passive: true });
-addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); setEngine(!state.engine); } if (e.key.toLowerCase() === 'w') setThrottle(state.throttle + 3); if (e.key.toLowerCase() === 's') setThrottle(state.throttle - 3); if (e.key.toLowerCase() === 'r') reset(); });
-
-function updateParticles(dt) {
-  const pos = particleGeo.attributes.position.array;
-  for (let i = 0; i < particleCount; i++) {
-    const j = i * 3;
-    if (pos[j + 1] < -1000 || Math.random() < .035) {
-      const a = Math.random() * Math.PI * 2, r = Math.random() * 1.3;
-      pos[j] = rocket.position.x + Math.cos(a) * r;
-      pos[j + 1] = rocket.position.y + 1 - Math.random() * 2;
-      pos[j + 2] = rocket.position.z + Math.sin(a) * r;
-      particleVel[i].set(Math.cos(a) * (1 + Math.random() * 4), -12 - Math.random() * 28, Math.sin(a) * (1 + Math.random() * 4));
-    } else {
-      pos[j] += particleVel[i].x * dt; pos[j + 1] += particleVel[i].y * dt; pos[j + 2] += particleVel[i].z * dt;
-      pos[j + 1] -= 13 * dt;
-    }
-  }
-  particleGeo.attributes.position.needsUpdate = true;
-}
-let previous = performance.now(), fpsFrames = 0, fpsTime = 0;
-function animate(now) {
-  requestAnimationFrame(animate);
-  const dt = Math.min((now - previous) / 1000, .04); previous = now;
-  state.elapsed += dt;
-  earth.rotation.y += dt * .012; clouds.rotation.y += dt * .017;
-  if (state.engine && state.fuel > 0) {
-    const thrust = 850000 * state.throttle / 100;
-    const mass = 42000 + state.fuel;
-    const acceleration = thrust / mass;
-    state.vy += (acceleration - gravity(state.altitude)) * dt;
-    state.fuel = Math.max(0, state.fuel - (state.throttle / 100) * 125 * dt);
-    if (state.fuel <= 0) setEngine(false);
-    flame.scale.setScalar(.75 + state.throttle / 100 * .7 + Math.sin(now * .025) * .05);
-    flameCore.scale.setScalar(.65 + state.throttle / 100 * .6);
-  } else state.vy -= gravity(state.altitude) * dt;
-  // A gentle pitch program makes the first test flight turn toward the horizon.
-  if (state.altitude > 4) {
-    const pitchOver = THREE.MathUtils.smoothstep(state.altitude, 4, 75) * .82;
-    rocket.rotation.z = -pitchOver;
-    state.vx += Math.sin(pitchOver) * Math.max(0, state.vy) * .018 * dt;
-  }
-  state.y += state.vy * dt;
-  if (state.y < 108) { state.y = 108; state.vy = 0; state.vx *= .96; }
-  state.altitude = Math.max(0, state.y - 108);
-  state.horizontalSpeed = Math.abs(state.vx);
-  state.verticalSpeed = state.vy;
-  rocket.position.set(state.vx * .12, state.y, 0);
-  updateParticles(dt);
-  flame.visible = flameCore.visible = state.engine;
-  $('altitude').innerHTML = state.altitude.toFixed(1) + ' <i>km*</i>';
-  $('velocity').innerHTML = Math.hypot(state.vy, state.vx * 100).toFixed(0) + ' <i>m/s</i>';
-  $('vertical').innerHTML = state.vy.toFixed(1) + ' <i>m/s</i>';
-  $('fuel').innerHTML = Math.round(state.fuel).toLocaleString('en-US') + ' <i>kg</i>';
-  $('thrust').innerHTML = Math.round(state.engine ? 850 * state.throttle / 100 : 0).toLocaleString('en-US') + ' <i>kN</i>';
-  $('fuelbar').style.width = (state.fuel / state.maxFuel * 100) + '%';
-  if (state.altitude >= 120 && Math.hypot(state.vy, state.vx * 100) >= 7500) {
-    state.orbit = true; $('mission-state').textContent = 'OBJECTIVE ACHIEVED'; $('mission-state').style.color = '#6dffbd';
-  } else if (state.altitude > 120) $('mission-state').textContent = 'ALTITUDE TARGET REACHED · BUILD SPEED';
-  else if (state.engine) $('mission-state').textContent = 'ASCENT IN PROGRESS';
-  else if (state.altitude > 0) $('mission-state').textContent = 'COASTING · ENGINE CUTOFF';
-  const target = rocket.position.clone().add(new THREE.Vector3(0, 18, 0));
-  const cp = new THREE.Vector3(Math.sin(cameraYaw) * Math.cos(cameraPitch), Math.sin(cameraPitch), Math.cos(cameraYaw) * Math.cos(cameraPitch)).multiplyScalar(cameraDistance).add(target);
-  camera.position.lerp(cp, 1 - Math.exp(-dt * 3.2)); camera.lookAt(target);
-  fpsFrames++; fpsTime += dt; if (fpsTime > .5) { $('fps').textContent = Math.round(fpsFrames / fpsTime) + ' FPS'; fpsFrames = 0; fpsTime = 0; }
-  renderer.render(scene, camera);
-}
-requestAnimationFrame(animate);
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8)); });
+// Orbital Forge 0.2 — planar Newtonian flight dynamics (SI units).
+const root=document.querySelector('#scene'),scene=new THREE.Scene();scene.background=new THREE.Color(0x020711);scene.fog=new THREE.FogExp2(0x020711,.00012);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,30000);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xa9c8e8,0x101b28,1.1));const sun=new THREE.DirectionalLight(0xffe6c8,3.2);sun.position.set(-600,900,500);scene.add(sun);
+const starsGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<6500;i++){const p=new THREE.Vector3().randomDirection().multiplyScalar(4500+Math.random()*6500);starPos.push(p.x,p.y,p.z)}starsGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0xc8d9eb,size:1.4,sizeAttenuation:true})));
+const R=6371000,MU=3.986004418e14, G0=9.80665,SCALE=100/R;
+function makeEarthTexture(){const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');x.fillStyle='#123b68';x.fillRect(0,0,c.width,c.height);for(let i=0;i<170;i++){const px=Math.random()*c.width,py=Math.random()*c.height,rx=20+Math.random()*130,ry=10+Math.random()*65;x.beginPath();x.ellipse(px,py,rx,ry,Math.random()*2,0,Math.PI*2);x.fillStyle=['#526b4c','#6d7955','#3f654e','#887b5c'][i%4];x.fill()}for(let i=0;i<1200;i++){x.fillStyle='rgba(220,235,245,.12)';x.fillRect(Math.random()*c.width,Math.random()*c.height,Math.random()*35+4,1)}return new THREE.CanvasTexture(c)}
+const earth=new THREE.Mesh(new THREE.SphereGeometry(100,128,96),new THREE.MeshStandardMaterial({map:makeEarthTexture(),roughness:.92,metalness:0}));scene.add(earth);
+const cloudCanvas=document.createElement('canvas');cloudCanvas.width=1024;cloudCanvas.height=512;const cx=cloudCanvas.getContext('2d');cx.clearRect(0,0,1024,512);for(let i=0;i<1700;i++){cx.fillStyle='rgba(240,247,255,'+(Math.random()*.16)+')';cx.beginPath();cx.ellipse(Math.random()*1024,Math.random()*512,8+Math.random()*38,2+Math.random()*9,Math.random(),0,Math.PI*2);cx.fill()}const cloudTex=new THREE.CanvasTexture(cloudCanvas);const clouds=new THREE.Mesh(new THREE.SphereGeometry(100.65,96,64),new THREE.MeshStandardMaterial({map:cloudTex,transparent:true,opacity:.52,depthWrite:false}));scene.add(clouds);const atmo=new THREE.Mesh(new THREE.SphereGeometry(102.1,96,64),new THREE.MeshBasicMaterial({color:0x3c9fff,transparent:true,opacity:.09,side:THREE.BackSide}));scene.add(atmo);
+// Launch complex
+const launch=new THREE.Group();scene.add(launch);const metal=new THREE.MeshStandardMaterial({color:0x596b78,metalness:.8,roughness:.32}),dark=new THREE.MeshStandardMaterial({color:0x182633,metalness:.72,roughness:.38});const pad=new THREE.Mesh(new THREE.CylinderGeometry(8,9,1.4,48),dark);pad.position.y=100.2;launch.add(pad);for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(.45,4,.45),metal);leg.position.set(Math.cos(i*Math.PI/2)*4,102,Math.sin(i*Math.PI/2)*4);launch.add(leg)}const tower=new THREE.Group();tower.position.set(7,0,0);launch.add(tower);const mast=new THREE.Mesh(new THREE.BoxGeometry(1.2,24,1.2),metal);mast.position.y=112;tower.add(mast);for(let y=103;y<124;y+=5){const arm=new THREE.Mesh(new THREE.BoxGeometry(7,.45,.7),dark);arm.position.set(-3.4,y,0);tower.add(arm)}
+// Detailed two-stage launch vehicle, visually exaggerated for legibility.
+const rocket=new THREE.Group();scene.add(rocket);const white=new THREE.MeshStandardMaterial({color:0xd9e0e4,metalness:.38,roughness:.28}),silver=new THREE.MeshStandardMaterial({color:0x7f929e,metalness:.88,roughness:.2}),black=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.72,roughness:.3}),gold=new THREE.MeshStandardMaterial({color:0xb18b50,metalness:.72,roughness:.26});
+function cylinder(parent,rt,rb,h,mat,y,radial=32){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,radial),mat);m.position.y=y;parent.add(m);return m}
+const first=new THREE.Group();rocket.add(first);cylinder(first,2.15,2.35,24,white,12);cylinder(first,2.38,2.38,1.2,black,24.2);cylinder(first,2.25,2.25,2,white,25.7);for(let i=0;i<4;i++){const fin=new THREE.Mesh(new THREE.BoxGeometry(.35,4,2.8),black);const a=i*Math.PI/2;fin.position.set(Math.sin(a)*2.1,3,Math.cos(a)*2.1);fin.rotation.y=a;first.add(fin)}for(let i=0;i<9;i++){const a=i*Math.PI*2/9;cylinder(first,.28,.42,1.5,silver,.5,12).position.x=Math.sin(a)*1.35;cylinder(first,.28,.42,1.5,silver,.5,12).position.z=Math.cos(a)*1.35}
+const second=new THREE.Group();rocket.add(second);cylinder(second,1.35,1.5,12,white,30);cylinder(second,1.38,1.38,.8,black,36.4);const nose=new THREE.Mesh(new THREE.ConeGeometry(1.35,5,32),silver);nose.position.y=38.8;second.add(nose);const payload=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,2,24),gold);payload.position.y=35;second.add(payload);for(let i=0;i<8;i++){const ring=cylinder(second,1.37,1.37,.12,silver,31+i*.8);ring.material= i%2?black:silver}
+const flameMat=new THREE.MeshBasicMaterial({color:0xff9b43,transparent:true,opacity:.9}),coreMat=new THREE.MeshBasicMaterial({color:0xeaf7ff,transparent:true,opacity:.92});const flame=new THREE.Mesh(new THREE.ConeGeometry(1.4,13,24),flameMat);flame.rotation.x=Math.PI;flame.position.y=-7;first.add(flame);const core=new THREE.Mesh(new THREE.ConeGeometry(.55,8,20),coreMat);core.rotation.x=Math.PI;core.position.y=-4.5;first.add(core);
+const secondFlame=new THREE.Mesh(new THREE.ConeGeometry(.8,9,20),flameMat);secondFlame.rotation.x=Math.PI;secondFlame.position.y=-6.5;second.add(secondFlame);const secondCore=new THREE.Mesh(new THREE.ConeGeometry(.32,5,16),coreMat);secondCore.rotation.x=Math.PI;secondCore.position.y=-3.8;second.add(secondCore);
+const exhaustGeo=new THREE.BufferGeometry(),N=300,exhaustPos=new Float32Array(N*3);for(let i=0;i<N;i++)exhaustPos[i*3+1]=-10000;exhaustGeo.setAttribute('position',new THREE.BufferAttribute(exhaustPos,3));const exhaust=new THREE.Points(exhaustGeo,new THREE.PointsMaterial({color:0xffb46c,size:1.3,transparent:true,opacity:.5,depthWrite:false}));scene.add(exhaust);const exhaustVel=Array.from({length:N},()=>new THREE.Vector3());
+// Vehicle: two-stage simplified launch stack. Propellant flow follows T=mdot*Isp*g0.
+const initial={rX:0,rY:R+3,vX:0,vY:0,fuel1:185000,fuel2:36000,stage:1,engine:false,throttle:0,pitch:90,elapsed:0,orbit:false,failed:false};
+const s={...initial};const stage1={dry:26000,isp:305,thrust:2.25e6},stage2={dry:5200,isp:345,thrust:520000};const $=id=>document.getElementById(id),throttle=$('throttle'),pitch=$('pitch');let yaw=.32,camPitch=.18,camDist=165,dragging=false,lastX=0,lastY=0;
+const totalProp=221000;function mass(){return stage1.dry+stage2.dry+s.fuel1+s.fuel2+(s.stage===1?0:0)}function currentThrust(){return s.stage===1?stage1.thrust:stage2.thrust}function currentIsp(){return s.stage===1?stage1.isp:stage2.isp}function activeFuel(){return s.stage===1?s.fuel1:s.fuel2}
+function setThrottle(v){s.throttle=THREE.MathUtils.clamp(v,0,100);throttle.value=s.throttle;$('throttle-value').textContent=Math.round(s.throttle)+'%'}
+function setEngine(on){s.engine=!!on&&activeFuel()>0&&!s.failed;$('engine').textContent=s.engine?'SHUT DOWN ENGINE':'IGNITE ENGINE';$('engine-status').textContent=s.engine?'RUNNING':(activeFuel()<=0?'PROPELLANT EMPTY':'STANDBY');$('engine-status').className=s.engine?'good':'warn'}
+function updatePitch(v){s.pitch=THREE.MathUtils.clamp(v,0,90);pitch.value=s.pitch;$('pitch-value').textContent=Math.round(s.pitch)+'°'}
+function reset(){Object.assign(s,initial);setThrottle(0);updatePitch(90);setEngine(false);rocket.visible=true;first.visible=true;second.visible=true;$('stage-status').textContent='S1 · CORE';$('mission-state').textContent='PAD · VEHICLE READY';$('mission-state').style.color='var(--cyan)';}
+function separate(){if(s.stage!==1)return;first.visible=false;s.stage=2;s.engine=false;s.fuel1=0;$('stage-status').textContent='S2 · UPPER';$('mission-state').textContent='STAGE 1 SEPARATED';setEngine(false)}
+$('engine').onclick=()=>setEngine(!s.engine);$('stage').onclick=separate;$('plus').onclick=()=>setThrottle(s.throttle+5);$('minus').onclick=()=>setThrottle(s.throttle-5);$('reset').onclick=reset;throttle.oninput=()=>setThrottle(+throttle.value);pitch.oninput=()=>updatePitch(+pitch.value);
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.004;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-lastY)*.003,-.35,1.15);lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('wheel',e=>camDist=THREE.MathUtils.clamp(camDist+e.deltaY*.1,65,900),{passive:true});
+addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Space')setEngine(!s.engine);if(e.key.toLowerCase()==='x')setEngine(false);if(e.key.toLowerCase()==='j')separate();if(e.key.toLowerCase()==='r')reset();if(e.key.toLowerCase()==='w')setThrottle(s.throttle+2);if(e.key.toLowerCase()==='s')setThrottle(s.throttle-2);if(e.key.toLowerCase()==='a')updatePitch(s.pitch+1);if(e.key.toLowerCase()==='d')updatePitch(s.pitch-1)});
+function atmosphereDensity(h){return 1.225*Math.exp(-Math.max(0,h)/8500)}
+function physics(dt){const rx=s.rX,ry=s.rY,r=Math.hypot(rx,ry),h=Math.max(0,r-R),ux=rx/r,uy=ry/r,tx=uy,ty=-ux;let ax=-MU*rx/(r*r*r),ay=-MU*ry/(r*r*r);const vx=s.vX,vy=s.vY,radial=vx*ux+vy*uy,tangent=vx*tx+vy*ty;const speed=Math.hypot(vx,vy),rho=atmosphereDensity(h),q=.5*rho*speed*speed;
+if(h<150000&&speed>0){const drag=.5*rho*speed*speed*0.55*12/Math.max(1,mass());ax-=drag*vx/speed;ay-=drag*vy/speed}
+if(s.engine&&activeFuel()>0){const thrust=currentThrust()*s.throttle/100,flow=thrust/(currentIsp()*G0),burn=Math.min(activeFuel(),flow*dt),actual=burn/dt,angle=THREE.MathUtils.degToRad(s.pitch);const fx=tx*Math.cos(angle)+ux*Math.sin(angle),fy=ty*Math.cos(angle)+uy*Math.sin(angle),a=thrust/Math.max(1,mass());ax+=fx*a;ay+=fy*a;if(s.stage===1)s.fuel1-=burn;else s.fuel2-=burn;if(activeFuel()<=.01){if(s.stage===1){s.fuel1=0;setEngine(false);$('mission-state').textContent='STAGE 1 EMPTY · SEPARATE'}else{s.fuel2=0;setEngine(false);$('mission-state').textContent='UPPER STAGE PROPELLANT DEPLETED'}}}
+s.vX+=ax*dt;s.vY+=ay*dt;s.rX+=s.vX*dt;s.rY+=s.vY*dt;if(Math.hypot(s.rX,s.rY)<R){s.rX=R*(s.rX/Math.hypot(s.rX,s.rY));s.rY=R*(s.rY/Math.hypot(s.rX,s.rY));s.vX=0;s.vY=0;s.engine=false;s.failed=true;setEngine(false);$('mission-state').textContent='FLIGHT TERMINATED · IMPACT'}s.elapsed+=dt;
+const newR=Math.hypot(s.rX,s.rY),alt=(newR-R)/1000,rad=(s.vX*s.rX+s.vY*s.rY)/newR,hor=(s.vX*s.rY-s.vY*s.rX)/newR,vel=Math.hypot(s.vX,s.vY),orbital=Math.sqrt(MU/newR);
+if(alt>200&&Math.abs(hor)>orbital*.985&&Math.abs(rad)<250){s.orbit=true;$('mission-state').textContent='ORBIT ACHIEVED · LEO';$('mission-state').style.color='#7be0bd'}else if(!s.orbit&&alt>120){$('mission-state').textContent='SPACE · BUILD HORIZONTAL VELOCITY'}else if(!s.orbit&&alt>25){$('mission-state').textContent='ASCENT · MANAGE PITCH'}else if(!s.orbit&&s.elapsed>2){$('mission-state').textContent='POWERED ASCENT'}
+$('altitude').innerHTML=alt.toFixed(1)+' <i>km</i>';$('velocity').innerHTML=vel.toFixed(0)+' <i>m/s</i>';$('vertical').innerHTML=rad.toFixed(1)+' <i>m/s</i>';$('horizontal').innerHTML=Math.abs(hor).toFixed(1)+' <i>m/s</i>';$('q').innerHTML=(q/1000).toFixed(1)+' <i>kPa</i>';$('mass').innerHTML=(mass()/1000).toFixed(1)+' <i>t</i>';$('fuel').innerHTML=((s.fuel1+s.fuel2)/1000).toFixed(1)+' <i>t</i>';$('thrust').innerHTML=(s.engine?currentThrust()*s.throttle/100/1000:0).toFixed(0)+' <i>kN</i>';$('fuelbar').style.width=((s.fuel1+s.fuel2)/totalProp*100)+'%';return {alt,rad,hor,vel,q,ux,uy,tx,ty}}
+function updateExhaust(dt,active){const p=exhaustGeo.attributes.position.array;for(let i=0;i<N;i++){const j=i*3;if(!active||p[j+1]<-1000||Math.random()<.08){if(!active){p[j+1]=-10000;continue}p[j]=rocket.position.x+(Math.random()-.5)*1.2;p[j+1]=rocket.position.y-3-Math.random()*1.5;p[j+2]=(Math.random()-.5)*1.2;exhaustVel[i].set((Math.random()-.5)*2,-(8+Math.random()*20), (Math.random()-.5)*2)}else{p[j]+=exhaustVel[i].x*dt;p[j+1]+=exhaustVel[i].y*dt;p[j+2]+=exhaustVel[i].z*dt}}exhaustGeo.attributes.position.needsUpdate=true}
+let previous=performance.now(),fpsFrames=0,fpsTime=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-previous)/1000,.025);previous=now;const data=physics(dt);clouds.rotation.y+=dt*.0012;earth.rotation.y+=dt*.00035;const radius=Math.hypot(s.rX,s.rY),ux=s.rX/radius,uy=s.rY/radius,px=s.rX*SCALE,py=s.rY*SCALE;rocket.position.set(px,py,0);const tangentAngle=Math.atan2(-ux,uy);rocket.rotation.z=tangentAngle+THREE.MathUtils.degToRad(90-s.pitch);const engineActive=s.engine&&s.throttle>0;flame.visible=core.visible=engineActive&&s.stage===1;secondFlame.visible=secondCore.visible=engineActive&&s.stage===2;const flameScale=.65+s.throttle/100*.7+Math.sin(now*.025)*.035;flame.scale.setScalar(flameScale);core.scale.setScalar(flameScale);secondFlame.scale.setScalar(flameScale);secondCore.scale.setScalar(flameScale);updateExhaust(dt,engineActive);
+const target=new THREE.Vector3(px,py+3,0);const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(yaw)*Math.cos(camPitch));const desired=target.clone().add(dir.multiplyScalar(camDist));camera.position.lerp(desired,1-Math.exp(-dt*2.8));camera.lookAt(target);const radialAngle=Math.atan2(s.rY,s.rX);launch.position.set(0,0,0);launch.rotation.z=radialAngle-Math.PI/2;fpsFrames++;fpsTime+=dt;if(fpsTime>.5){$('fps').textContent=Math.round(fpsFrames/fpsTime)+' FPS';fpsFrames=0;fpsTime=0}renderer.render(scene,camera)}
+reset();requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
