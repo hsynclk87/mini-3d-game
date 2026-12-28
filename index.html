@@ -30,7 +30,7 @@ input[type=range]{width:100%;accent-color:#d5a64f;height:22px}
   <div id="route" class="panel"><strong>ANA HAT · SEFER 804</strong><span>Gebze → İzmit</span><div class="unit">Kömürlü buharlı lokomotif · Yolcu treni</div></div>
   <div id="status" class="panel"><b id="clock">08:42</b><small><span id="signalLamp"></span><span id="signalText">SİNYAL: SERBEST</span></small><small id="limitText">Hız limiti: 120 km/sa</small></div>
  </div>
- <div id="cameraBar" class="panel"><button data-camera="cab" class="active">KABİN</button><button data-camera="front">ÖN</button><button data-camera="side">YAN</button><button data-camera="follow">TAKİP</button></div>
+ <div id="cameraBar" class="panel"><button data-camera="cab">KABİN</button><button data-camera="front">ÖN</button><button data-camera="side">YAN</button><button data-camera="follow" class="active">TAKİP</button></div>
  <div id="message" class="panel">Makinist kabini · Sinyalleri ve hız limitlerini takip edin</div>
  <div id="bottom">
   <div class="instrument panel">
@@ -201,7 +201,7 @@ for(let z=-2120;z>-2260;z-=24){const p=new THREE.Mesh(new THREE.BoxGeometry(15,.
 const building=new THREE.Mesh(new THREE.BoxGeometry(20,7,45),mat(0xb7b2a4));building.position.set(22,3.5,-2190);scene.add(building);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(23,.5,48),mat(0x46525b));roof.position.set(22,7.25,-2190);scene.add(roof);
 // High-detail CC0 steam locomotive, coal tender and passenger coaches.
-const train=new THREE.Group();scene.add(train);train.visible=false;
+const train=new THREE.Group();scene.add(train);train.visible=true;
 const trainAssetLoader=new GLTFLoader();
 const STEAM_LOCO_URL='https://tevy.dev/models/steam-locomotive/v1/lod0.glb';
 const STEAM_TENDER_URL='https://tevy.dev/models/steam-tender/v1/lod0.glb';
@@ -243,8 +243,8 @@ const hood=new THREE.Mesh(new THREE.BoxGeometry(2.8,.3,.3),mat(0x11191e));hood.p
 for(let x of [-1.2,1.2]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.12,2.4,.12),mat(0x182329));pillar.position.set(x,.05,-1.55);cab.add(pillar)}
 const panelFace=new THREE.Mesh(new THREE.BoxGeometry(2.35,.48,.08),mat(0x11191d));panelFace.position.set(0,-.84,-.68);cab.add(panelFace);
 for(let x of [-.78,-.26,.26,.78]){const dial=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.05,24),mat(0x101619,.4,.5));dial.rotation.x=Math.PI/2;dial.position.set(x,-.82,-.61);cab.add(dial)}
-camera.position.set(0,2.25,8);
-let cameraMode='cab';
+camera.position.set(0,11,82);camera.lookAt(0,2.5,30);
+let cameraMode='follow';
 let speed=0,throttle=0,brake=0,position=0,direction=1,score=100,started=false,finished=false,viewYaw=0,viewPitch=0;
 const $=id=>document.getElementById(id),th=$('throttle'),br=$('brake');
 function setCamera(mode){cameraMode=mode;document.querySelectorAll('[data-camera]').forEach(b=>b.classList.toggle('active',b.dataset.camera===mode));cab.visible=mode==='cab';train.visible=mode!=='cab';headlight.visible=mode==='cab';train.position.set(0,0,8-position);$('message').textContent=({cab:'MAKİNİST KABİNİ',front:'ÖN KAMERA',side:'YAN KAMERA',follow:'DIŞ TAKİP KAMERASI'})[mode]||'';}
