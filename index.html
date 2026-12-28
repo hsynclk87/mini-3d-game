@@ -227,9 +227,9 @@ function loadRailVehicle(url,z,label,onReady){
  },undefined,error=>console.error(label+' model could not load:',error));
 }
 loadRailVehicle(STEAM_LOCO_URL,0,'locomotive');
-loadRailVehicle(STEAM_TENDER_URL,13.2,'coal tender');
-loadRailVehicle(PASSENGER_COACH_URL,23.5,'passenger coach 1');
-loadRailVehicle(PASSENGER_COACH_URL,51.5,'passenger coach 2');
+loadRailVehicle(STEAM_TENDER_URL,12.1,'coal tender');
+loadRailVehicle(PASSENGER_COACH_URL,30.9,'passenger coach 1');
+loadRailVehicle(PASSENGER_COACH_URL,58.6,'passenger coach 2');
 const smokePuffs=[];
 for(let i=0;i<16;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.32,14,10),new THREE.MeshBasicMaterial({color:0x777d80,transparent:true,opacity:.2,depthWrite:false}));puff.visible=false;train.add(puff);smokePuffs.push(puff);}
 const headlightMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffedb0,emissiveIntensity:2.4});
