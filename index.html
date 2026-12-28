@@ -57,18 +57,32 @@ input[type=range]{width:100%;accent-color:#d5a64f;height:22px}
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb3c0);scene.fog=new THREE.Fog(0x9eb3c0,180,1050);
+import { Sky } from 'three/addons/objects/Sky.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x75bdf0);scene.fog=new THREE.Fog(0x9bcdf0,420,1750);
+const sky=new Sky();sky.scale.setScalar(450000);scene.add(sky);
+const skyUniforms=sky.material.uniforms;skyUniforms.turbidity.value=5.2;skyUniforms.rayleigh.value=2.2;skyUniforms.mieCoefficient.value=.004;skyUniforms.mieDirectionalG.value=.82;
+const skySun=new THREE.Vector3();skySun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(82),THREE.MathUtils.degToRad(215));skyUniforms.sunPosition.value.copy(skySun);
+function createCloud(x,y,z,s=1){
+ const group=new THREE.Group(),cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0});
+ const puffGeo=new THREE.SphereGeometry(1,18,14);
+ const puffs=[[-2.2,0,0,2.1,1.05,1.25],[-.8,.65,.1,2.0,1.5,1.55],[.8,.45,-.05,2.25,1.45,1.7],[2.25,.05,.1,1.75,1.0,1.2],[0,-.12,.15,2.5,.9,1.5]];
+ for(const [px,py,pz,sx,sy,sz] of puffs){const m=new THREE.Mesh(puffGeo,cloudMat);m.position.set(px,py,pz);m.scale.set(sx,sy,sz);group.add(m);}
+ group.position.set(x,y,z);group.scale.setScalar(s);scene.add(group);return group;
+}
+const cloudLayers=[];
+for(let i=0;i<34;i++){const side=i%2?1:-1,z=-65-i*68+(Math.random()-.5)*35,x=side*(95+Math.random()*155),y=66+Math.random()*42;cloudLayers.push(createCloud(x,y,z,.85+Math.random()*.95));}
+
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1800);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdcecff,0x52604c,2.0));
-const sun=new THREE.DirectionalLight(0xffe0b0,2.6);sun.position.set(-100,180,-180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);scene.add(sun.target);
+const sun=new THREE.DirectionalLight(0xfff7e8,3.0);sun.position.set(-100,180,-180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);scene.add(sun.target);
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const ground= new THREE.Mesh(new THREE.PlaneGeometry(1500,2600),mat(0x52634d));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.65,-1000);ground.receiveShadow=true;scene.add(ground);
 const ballast=new THREE.Mesh(new THREE.BoxGeometry(9,.28,2500),mat(0x62615c));ballast.position.set(0,-.35,-1200);scene.add(ballast);
 const railMat=mat(0x89949a,.28,.82), sleeperMat=mat(0x393b3a), steel=mat(0x27343b,.35,.75);
 for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.13,.18,2500),railMat);rail.position.set(x,-.12,-1200);rail.castShadow=true;scene.add(rail)}
 const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.45,.16,.25),sleeperMat,5000);
-const dummy=new THREE.Object3Dconst natureLoader=new GLTFLoader();
+const natureLoader=new GLTFLoader();
 const TREE_MODEL_URL='https://tevy.dev/models/plane-tree/v1/lod2.glb';
 const ROCK_MODEL_URL='https://www.innerscene.com/api/library/river-rock-bfea3f8a/download';
 function addNatureInstances(source,count,kind){
@@ -84,7 +98,7 @@ function addNatureInstances(source,count,kind){
 }
 natureLoader.load(TREE_MODEL_URL,gltf=>addNatureInstances(gltf,150,'tree'),undefined,error=>console.warn('Ağaç GLB yüklenemedi:',error));
 natureLoader.load(ROCK_MODEL_URL,gltf=>addNatureInstances(gltf,80,'rock'),undefined,error=>console.warn('Kaya GLB yüklenemedi:',error));
-new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.8,0),rockMat);rock.position.set(x,-.1,z);rock.scale.y=.55;scene.add(rock)}
+
 // Distant hills and overhead catenary masts
 for(let i=0;i<55;i++){const side=i%2?1:-1,z=-i*43-35,x=side*5.2;const mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.BoxGeometry(.13,7,.13),steel);pole.position.y=3.4;mast.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(4.7,.12,.12),steel);arm.position.set(-side*1.8,6.1,0);mast.add(arm);mast.position.set(x,0,z);scene.add(mast)}
 // Sinyaller: yaklaşınca kırmızıya döner, önünde durunca yeşile açılır
@@ -169,7 +183,7 @@ $('start').onclick=()=>{startTrainAudio();$('overlay').style.display='none';star
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='w')setThrottle(throttle+5);if(k==='s')setThrottle(throttle-5);if(k==='x')setBrake(brake+10);if(k==='r')$('reverse').click();if(k==='e')$('emergency').click();if(e.code==='Space')$('horn').click();if(e.key==='ArrowLeft')viewYaw=Math.min(.35,viewYaw+.04);if(e.key==='ArrowRight')viewYaw=Math.max(-.35,viewYaw-.04)});
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging)return;viewYaw=Math.max(-.45,Math.min(.45,viewYaw-(e.clientX-lastX)*.0015));viewPitch=Math.max(-.16,Math.min(.16,viewPitch-(e.clientY-lastY)*.001));lastX=e.clientX;lastY=e.clientY});
 const clock=new THREE.Clock();let elapsed=0;
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!finished){elapsed+=dt;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);for(const cloud of cloudLayers){cloud.position.x+=dt*.32;if(cloud.position.x>285)cloud.position.x=-285;}if(started&&!finished){elapsed+=dt;
  const grade=.004*Math.sin(position/180);
  const traction=direction*(throttle/100)*2.2;
  const braking=(brake/100)*1.8;
