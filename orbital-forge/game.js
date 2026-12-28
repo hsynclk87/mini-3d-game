@@ -1,4 +1,15 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');
+} catch (primaryError) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.164.1/build/three.module.js');
+  } catch (fallbackError) {
+    const sceneRoot = document.querySelector('#scene');
+    sceneRoot.innerHTML = '<div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#050914;color:#eaf4ff;font:14px Inter,Arial;text-align:center"><div><h2>3D motor yüklenemedi</h2><p>Three.js CDN bağlantısı kurulamadı. İnternet bağlantısını kontrol edip sayfayı yenileyin.</p></div></div>';
+    throw fallbackError;
+  }
+}
 // Orbital Forge 0.2 — planar Newtonian flight dynamics (SI units).
 const root=document.querySelector('#scene'),scene=new THREE.Scene();scene.background=new THREE.Color(0x020711);scene.fog=new THREE.FogExp2(0x020711,.00012);
 const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,30000);
@@ -8,6 +19,14 @@ const starsGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<6500;i++){con
 const R=6371000,MU=3.986004418e14, G0=9.80665,SCALE=100/R;
 function makeEarthTexture(){const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');x.fillStyle='#123b68';x.fillRect(0,0,c.width,c.height);for(let i=0;i<170;i++){const px=Math.random()*c.width,py=Math.random()*c.height,rx=20+Math.random()*130,ry=10+Math.random()*65;x.beginPath();x.ellipse(px,py,rx,ry,Math.random()*2,0,Math.PI*2);x.fillStyle=['#526b4c','#6d7955','#3f654e','#887b5c'][i%4];x.fill()}for(let i=0;i<1200;i++){x.fillStyle='rgba(220,235,245,.12)';x.fillRect(Math.random()*c.width,Math.random()*c.height,Math.random()*35+4,1)}return new THREE.CanvasTexture(c)}
 const earth=new THREE.Mesh(new THREE.SphereGeometry(100,128,96),new THREE.MeshStandardMaterial({map:makeEarthTexture(),roughness:.92,metalness:0}));scene.add(earth);
+/* NASA Blue Marble: Next Generation, July global base map (MODIS/Terra). */
+const earthTextureLoader=new THREE.TextureLoader();
+earthTextureLoader.load('https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x5400x2700.jpg',texture=>{
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+  earth.material.map=texture;
+  earth.material.needsUpdate=true;
+},undefined,error=>console.warn('NASA Blue Marble texture could not be loaded; using local fallback.',error));
 // Moon reference body at mean Earth-Moon distance (scaled consistently with Earth).
 const moonOrbit=new THREE.Mesh(new THREE.RingGeometry(6030,6032,180),new THREE.MeshBasicMaterial({color:0x657b91,transparent:true,opacity:.18,side:THREE.DoubleSide}));scene.add(moonOrbit);const moon=new THREE.Mesh(new THREE.SphereGeometry(27.25,64,48),new THREE.MeshStandardMaterial({color:0x9b9b91,roughness:1}));moon.position.set(6030,0,0);scene.add(moon);
 const cloudCanvas=document.createElement('canvas');cloudCanvas.width=1024;cloudCanvas.height=512;const cx=cloudCanvas.getContext('2d');cx.clearRect(0,0,1024,512);for(let i=0;i<1700;i++){cx.fillStyle='rgba(240,247,255,'+(Math.random()*.16)+')';cx.beginPath();cx.ellipse(Math.random()*1024,Math.random()*512,8+Math.random()*38,2+Math.random()*9,Math.random(),0,Math.PI*2);cx.fill()}const cloudTex=new THREE.CanvasTexture(cloudCanvas);const clouds=new THREE.Mesh(new THREE.SphereGeometry(100.65,96,64),new THREE.MeshStandardMaterial({map:cloudTex,transparent:true,opacity:.52,depthWrite:false}));scene.add(clouds);const atmo=new THREE.Mesh(new THREE.SphereGeometry(102.1,96,64),new THREE.MeshBasicMaterial({color:0x3c9fff,transparent:true,opacity:.09,side:THREE.BackSide}));scene.add(atmo);
@@ -23,7 +42,7 @@ const secondFlame=new THREE.Mesh(new THREE.ConeGeometry(.8,9,20),flameMat);secon
 const exhaustGeo=new THREE.BufferGeometry(),N=300,exhaustPos=new Float32Array(N*3);for(let i=0;i<N;i++)exhaustPos[i*3+1]=-10000;exhaustGeo.setAttribute('position',new THREE.BufferAttribute(exhaustPos,3));const exhaust=new THREE.Points(exhaustGeo,new THREE.PointsMaterial({color:0xffb46c,size:1.3,transparent:true,opacity:.5,depthWrite:false}));scene.add(exhaust);const exhaustVel=Array.from({length:N},()=>new THREE.Vector3());
 // Vehicle: two-stage simplified launch stack. Propellant flow follows T=mdot*Isp*g0.
 const initial={rX:0,rY:R+10000,vX:0,vY:0,fuel1:185000,fuel2:36000,stage:1,engine:false,throttle:0,pitch:90,elapsed:0,orbit:false,failed:false};
-const s={...initial};const stage1={dry:26000,isp:305,thrust:3.5e6},stage2={dry:5200,isp:345,thrust:850000};const $=id=>document.getElementById(id),throttle=$('throttle'),pitch=$('pitch');let yaw=.32,camPitch=.18,camDist=88,dragging=false,lastX=0,lastY=0;
+const s={...initial};const stage1={dry:26000,isp:305,thrust:3.5e6},stage2={dry:5200,isp:345,thrust:850000};const $=id=>document.getElementById(id),throttle=$('throttle'),pitch=$('pitch');let yaw=.42,camPitch=.24,camDist=58,dragging=false,lastX=0,lastY=0;
 const totalProp=221000;function mass(){return s.stage===1?stage1.dry+stage2.dry+s.fuel1+s.fuel2:stage2.dry+s.fuel2}function currentThrust(){return s.stage===1?stage1.thrust:stage2.thrust}function currentIsp(){return s.stage===1?stage1.isp:stage2.isp}function activeFuel(){return s.stage===1?s.fuel1:s.fuel2}
 function setThrottle(v){s.throttle=THREE.MathUtils.clamp(v,0,100);throttle.value=s.throttle;$('throttle-value').textContent=Math.round(s.throttle)+'%'}
 function setEngine(on){s.engine=!!on&&activeFuel()>0&&!s.failed;$('engine').textContent=s.engine?'SHUT DOWN ENGINE':'IGNITE ENGINE';$('engine-status').textContent=s.engine?'RUNNING':(activeFuel()<=0?'PROPELLANT EMPTY':'STANDBY');$('engine-status').className=s.engine?'good':'warn'}
@@ -43,5 +62,5 @@ const specificEnergy=.5*vel*vel-MU/newR;const lunarDistance=Math.hypot(s.rX-3844
 $('altitude').innerHTML=alt.toFixed(1)+' <i>km</i>';$('velocity').innerHTML=vel.toFixed(0)+' <i>m/s</i>';$('vertical').innerHTML=rad.toFixed(1)+' <i>m/s</i>';$('horizontal').innerHTML=Math.abs(hor).toFixed(1)+' <i>m/s</i>';$('q').innerHTML=(q/1000).toFixed(1)+' <i>kPa</i>';$('mass').innerHTML=(mass()/1000).toFixed(1)+' <i>t</i>';$('fuel').innerHTML=((s.fuel1+s.fuel2)/1000).toFixed(1)+' <i>t</i>';$('thrust').innerHTML=(s.engine?currentThrust()*s.throttle/100/1000:0).toFixed(0)+' <i>kN</i>';$('fuelbar').style.width=((s.fuel1+s.fuel2)/totalProp*100)+'%';return {alt,rad,hor,vel,q,ux,uy,tx,ty}}
 function updateExhaust(dt,active){const p=exhaustGeo.attributes.position.array;for(let i=0;i<N;i++){const j=i*3;if(!active||p[j+1]<-1000||Math.random()<.08){if(!active){p[j+1]=-10000;continue}p[j]=rocket.position.x+(Math.random()-.5)*1.2;p[j+1]=rocket.position.y-3-Math.random()*1.5;p[j+2]=(Math.random()-.5)*1.2;exhaustVel[i].set((Math.random()-.5)*2,-(8+Math.random()*20), (Math.random()-.5)*2)}else{p[j]+=exhaustVel[i].x*dt;p[j+1]+=exhaustVel[i].y*dt;p[j+2]+=exhaustVel[i].z*dt}}exhaustGeo.attributes.position.needsUpdate=true}
 let previous=performance.now(),fpsFrames=0,fpsTime=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-previous)/1000,.025);previous=now;const data=physics(dt);clouds.rotation.y+=dt*.0012;earth.rotation.y+=dt*.00035;const radius=Math.hypot(s.rX,s.rY),ux=s.rX/radius,uy=s.rY/radius,px=s.rX*SCALE,py=s.rY*SCALE;rocket.position.set(px,py,0);const tangentAngle=Math.atan2(-ux,uy);rocket.rotation.z=tangentAngle+THREE.MathUtils.degToRad(s.pitch-90);const engineActive=s.engine&&s.throttle>0;flame.visible=core.visible=engineActive&&s.stage===1;secondFlame.visible=secondCore.visible=engineActive&&s.stage===2;const flameScale=.65+s.throttle/100*.7+Math.sin(now*.025)*.035;flame.scale.setScalar(flameScale);core.scale.setScalar(flameScale);secondFlame.scale.setScalar(flameScale);secondCore.scale.setScalar(flameScale);updateExhaust(dt,engineActive);
-const target=new THREE.Vector3(px,py+9,0);const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(yaw)*Math.cos(camPitch));const desired=target.clone().add(dir.multiplyScalar(camDist));camera.position.lerp(desired,1-Math.exp(-dt*2.8));camera.lookAt(target);const radialAngle=Math.atan2(s.rY,s.rX);launch.position.set(0,0,0);launch.rotation.z=radialAngle-Math.PI/2;fpsFrames++;fpsTime+=dt;if(fpsTime>.5){$('fps').textContent=Math.round(fpsFrames/fpsTime)+' FPS';fpsFrames=0;fpsTime=0}renderer.render(scene,camera)}
+const target=new THREE.Vector3(px,py+11,0);const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(yaw)*Math.cos(camPitch));const desired=target.clone().add(dir.multiplyScalar(camDist));camera.position.lerp(desired,1-Math.exp(-dt*2.8));camera.lookAt(target);const radialAngle=Math.atan2(s.rY,s.rX);launch.position.set(0,0,0);launch.rotation.z=radialAngle-Math.PI/2;fpsFrames++;fpsTime+=dt;if(fpsTime>.5){$('fps').textContent=Math.round(fpsFrames/fpsTime)+' FPS';fpsFrames=0;fpsTime=0}renderer.render(scene,camera)}
 reset();requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
