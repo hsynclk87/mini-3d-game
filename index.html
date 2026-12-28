@@ -95,13 +95,14 @@ const woodMap=makeSurfaceTexture('#514235',['#241e19','#806348','#9a7954','#332a
 const groundMat=new THREE.MeshStandardMaterial({color:0xffffff,map:grassMap,roughness:1});
 const ballastMat=new THREE.MeshStandardMaterial({color:0xb1aaa0,map:ballastMap,roughness:.98});
 const sleeperMat=new THREE.MeshStandardMaterial({color:0x9a8b76,map:woodMap,roughness:.96});
+const steel=mat(0x303a40,.32,.78);
 const ground= new THREE.Mesh(new THREE.PlaneGeometry(1500,2600),groundMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.65,-1000);ground.receiveShadow=true;scene.add(ground);
 const trackRoot=new THREE.Group();scene.add(trackRoot);
 const trackLoader=new GLTFLoader();
 const TRACK_MODEL_URL='https://tevy.dev/models/rail-track-straight/v1/lod1.glb';
 function buildFallbackTrack(){
  const ballast=new THREE.Mesh(new THREE.BoxGeometry(9,.28,2500),mat(0x625f59,.98));ballast.position.set(0,-.35,-1200);trackRoot.add(ballast);
- const railMat=new THREE.MeshStandardMaterial({color:0x89949a,roughness:.24,metalness:.88}),wood=mat(0x514235,.96),steel=mat(0x303a40,.32,.78);
+ const railMat=new THREE.MeshStandardMaterial({color:0x89949a,roughness:.24,metalness:.88}),wood=mat(0x514235,.96);
  for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.25,2500),railMat);rail.position.set(x,-.06,-1200);trackRoot.add(rail);}
  const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.45,.16,.25),wood,5000),dummy=new THREE.Object3D();
  for(let i=0;i<5000;i++){dummy.position.set(0,-.22,-.5-i*.5);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix);}
