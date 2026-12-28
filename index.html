@@ -27,7 +27,7 @@ input[type=range]{width:100%;accent-color:#d5a64f;height:22px}
 <body>
 <div id="hud">
  <div id="top">
-  <div id="route" class="panel"><strong>ANA HAT · SEFER 804</strong><span>Gebze → İzmit</span><div class="unit">Elektrikli lokomotif · Yolcu treni</div></div>
+  <div id="route" class="panel"><strong>ANA HAT · SEFER 804</strong><span>Gebze → İzmit</span><div class="unit">Kömürlü buharlı lokomotif · Yolcu treni</div></div>
   <div id="status" class="panel"><b id="clock">08:42</b><small><span id="signalLamp"></span><span id="signalText">SİNYAL: SERBEST</span></small><small id="limitText">Hız limiti: 120 km/sa</small></div>
  </div>
  <div id="cameraBar" class="panel"><button data-camera="cab" class="active">KABİN</button><button data-camera="front">ÖN</button><button data-camera="side">YAN</button><button data-camera="follow">TAKİP</button></div>
@@ -36,11 +36,11 @@ input[type=range]{width:100%;accent-color:#d5a64f;height:22px}
   <div class="instrument panel">
    <h3>HIZ GÖSTERGESİ</h3><div class="gauge"><span id="speed">0</span> <span class="unit">km/sa</span></div>
    <div class="row"><span>Hedef hız</span><b id="target">0 km/sa</b></div><div class="row"><span>Kat edilen</span><b id="distance">0.0 km</b></div>
-   <div class="row"><span>Hava freni</span><b id="pressure">5.0 bar</b></div>
+   <div class="row"><span>Fren basıncı</span><b id="pressure">5.0 bar</b></div>
   </div>
   <div class="instrument panel">
    <h3>SÜRÜŞ BİLGİLERİ</h3><div class="row"><span>Reversör</span><b id="direction">İLERİ</b></div>
-   <div class="row"><span>Motor gücü</span><b id="power">0 kW</b></div><div class="row"><span>Hat eğimi</span><b id="grade">%0.0</b></div>
+   <div class="row"><span>Buhar gücü</span><b id="power">0 kW</b></div><div class="row"><span>Hat eğimi</span><b id="grade">%0.0</b></div>
    <div class="row"><span>Sefer puanı</span><b id="score">100</b></div>
   </div>
  </div>
@@ -93,26 +93,35 @@ const building=new THREE.Mesh(new THREE.BoxGeometry(20,7,45),mat(0xb7b2a4));buil
 const roof=new THREE.Mesh(new THREE.BoxGeometry(23,.5,48),mat(0x46525b));roof.position.set(22,7.25,-2190);scene.add(roof);
 // Lokomotif + vagonlar (dış kameralarda görünür; önü yerel z=0, gövde +z yönüne uzar)
 const train=new THREE.Group();scene.add(train);train.visible=false;
-const locoBlue=mat(0x2a4a6b,.5,.35),coachBlue=mat(0x3d5a76,.55,.25),locoGrey=mat(0x8a9299,.6,.4),glassMat=mat(0x10181f,.15,.65),yellowMat=mat(0xf2c230,.5,.1),darkMetal=mat(0x1c2226,.6,.5);
+const locoBlue=mat(0x171b1d,.42,.55),coachBlue=mat(0x3d5a76,.55,.25),locoGrey=mat(0x343b3e,.48,.65),glassMat=mat(0x10181f,.15,.65),yellowMat=mat(0xb72d20,.5,.2),darkMetal=mat(0x17191a,.42,.72),brass=mat(0x9b7134,.35,.72),boilerMat=mat(0x202426,.32,.72),redPaint=mat(0x7d201b,.42,.35);
 const headlightMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffedb0,emissiveIntensity:2.4});
 const tailMat=new THREE.MeshStandardMaterial({color:0x330b08,emissive:0xff2a1a,emissiveIntensity:1.8});
 function addBox(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function addWheel(parent,x,y,z){const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.22,18),darkMetal);w.rotation.z=Math.PI/2;w.position.set(x,y,z);w.castShadow=true;parent.add(w);return w;}
 function addBogie(parent,z){addBox(parent,2.0,.4,3.2,darkMetal,0,.75,z);for(const dz of [-1.1,1.1])for(const dx of [-1.05,1.05])addWheel(parent,dx,.45,z+dz);}
 const loco=new THREE.Group();train.add(loco);
-addBox(loco,3.0,.5,18,darkMetal,0,1.0,9);
-addBox(loco,3.1,2.6,17,locoBlue,0,2.8,9.5);
-addBox(loco,3.0,.25,16.5,locoGrey,0,4.2,9.5);
-addBox(loco,3.15,.7,12,glassMat,0,3.3,9.5);
-addBox(loco,2.6,.9,.12,glassMat,0,3.6,.98);
-addBox(loco,3.15,.5,.15,yellowMat,0,1.6,.95);
-addBox(loco,3.0,.4,.3,darkMetal,0,1.1,.9);
-for(const dx of [-.9,.9]){const hl=new THREE.Mesh(new THREE.CircleGeometry(.17,16),headlightMat);hl.rotation.y=Math.PI;hl.position.set(dx,2.2,.93);loco.add(hl);}
-addBogie(loco,3.5);addBogie(loco,14.5);
-addBox(loco,1.6,.1,1.2,darkMetal,0,4.35,12);
-const armL=addBox(loco,.07,.85,.07,darkMetal,-.5,4.75,12);armL.rotation.x=.5;
-const armR=addBox(loco,.07,.85,.07,darkMetal,.5,4.75,12);armR.rotation.x=-.5;
-addBox(loco,1.9,.08,.3,darkMetal,0,5.1,12);
+// Kömürlü buharlı lokomotif: siyah kazan, kırmızı şasi, pirinç detaylar
+addBox(loco,3.25,.48,18,darkMetal,0,1.05,9);addBox(loco,3.35,.22,17,redPaint,0,1.42,9);
+const boiler=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,11.2,32),boilerMat);boiler.rotation.x=Math.PI/2;boiler.position.set(0,3.05,7);boiler.castShadow=true;loco.add(boiler);
+const smokebox=new THREE.Mesh(new THREE.CylinderGeometry(1.17,1.17,1.45,32),darkMetal);smokebox.rotation.x=Math.PI/2;smokebox.position.set(0,3.05,1.65);loco.add(smokebox);
+const frontDoor=new THREE.Mesh(new THREE.CircleGeometry(.83,32),darkMetal);frontDoor.position.set(0,3.05,.89);frontDoor.rotation.y=Math.PI;loco.add(frontDoor);
+const chimneyBase=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,.45,20),darkMetal);chimneyBase.position.set(0,4.15,2);loco.add(chimneyBase);
+const chimney=new THREE.Mesh(new THREE.CylinderGeometry(.25,.34,1.25,20),darkMetal);chimney.position.set(0,4.95,2);loco.add(chimney);
+const chimneyLip=new THREE.Mesh(new THREE.CylinderGeometry(.43,.34,.18,20),boilerMat);chimneyLip.position.set(0,5.61,2);loco.add(chimneyLip);
+for(const z of [5.1,9]){const dome=new THREE.Mesh(new THREE.SphereGeometry(.48,20,14),brass);dome.scale.y=1.25;dome.position.set(0,4.15,z);loco.add(dome);}
+const valve=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.55,12),brass);valve.position.set(0,4.45,10.5);loco.add(valve);
+// Makinist kabini ve arka kömür haznesi
+addBox(loco,3.05,2.65,4.3,locoBlue,0,3,14.2);addBox(loco,3.12,.18,4.4,redPaint,0,4.38,14.2);
+addBox(loco,2.35,1.35,.12,glassMat,0,3.35,12.02);addBox(loco,2.35,1.35,.12,glassMat,0,3.35,16.38);addBox(loco,2,1.35,.12,glassMat,0,3.35,14.2);
+addBox(loco,1.75,1.1,1.25,mat(0x29221c),0,4.15,16.9);
+// Ön tampon, farlar ve pilot ızgarası
+addBox(loco,2.8,.22,.35,redPaint,0,1.3,.48);
+const pilot=new THREE.Mesh(new THREE.ConeGeometry(1.55,.9,4),redPaint);pilot.rotation.y=Math.PI/4;pilot.rotation.x=Math.PI/2;pilot.scale.set(1,.35,1);pilot.position.set(0,1.15,.05);loco.add(pilot);
+for(const dx of [-.92,.92]){const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.18,20),brass);lamp.rotation.x=Math.PI/2;lamp.position.set(dx,2.2,.82);loco.add(lamp);const hl=new THREE.Mesh(new THREE.CircleGeometry(.16,16),headlightMat);hl.rotation.y=Math.PI;hl.position.set(dx,2.2,.91);loco.add(hl);}
+// Büyük tahrik tekerlekleri ve yan biyel kolları
+for(const dx of [-1.72,1.72]){for(const z of [5,8,11]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.82,.82,.22,32),darkMetal);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,1.05,z);wheel.castShadow=true;loco.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.25,20),brass);hub.rotation.z=Math.PI/2;hub.position.set(dx*1.04,1.05,z);loco.add(hub);}addBox(loco,.12,.16,6.1,brass,dx,1.05,8);}
+addBogie(loco,3);addBogie(loco,14.6);
+const smokePuffs=[];for(let i=0;i<18;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshBasicMaterial({color:0x777d80,transparent:true,opacity:.2,depthWrite:false}));puff.visible=false;loco.add(puff);smokePuffs.push(puff);}
 function makeCoach(withTail){const c=new THREE.Group();addBox(c,3.0,2.7,15,coachBlue,0,2.75,7.5);addBox(c,2.9,.25,14.6,locoGrey,0,4.2,7.5);addBox(c,3.05,.8,13.5,glassMat,0,3.2,7.5);addBogie(c,2.5);addBogie(c,12.5);if(withTail)for(const dx of [-.9,.9]){const tl=new THREE.Mesh(new THREE.CircleGeometry(.14,16),tailMat);tl.position.set(dx,1.8,15.02);c.add(tl);}return c;}
 const coach1=makeCoach(false);coach1.position.z=18.6;train.add(coach1);
 const coach2=makeCoach(true);coach2.position.z=34.2;train.add(coach2);
@@ -160,6 +169,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  position=Math.max(-200,position+speed*dt);
  const kmh=Math.abs(speed)*3.6;
  train.position.set(0,0,8-position);
+ for(let i=0;i<smokePuffs.length;i++){const puff=smokePuffs[i],phase=(elapsed*.9+i*.19)%2.8;puff.visible=throttle>2&&started;puff.position.set(Math.sin(phase*2+i)*(.12+phase*.12),5.75+phase*1.45,1.75-phase*.12);puff.scale.setScalar(.45+phase*.55);puff.material.opacity=(throttle/100)*.18*(1-phase/3);}
  sun.position.set(-100,180,-100-position);sun.target.position.set(0,0,-position);
  if(cameraMode==='cab'){camera.position.set(0,2.25,8-position);camera.rotation.set(viewPitch,viewYaw,0);}else if(cameraMode==='front'){camera.position.set(0,4.2,-16-position);camera.lookAt(0,2.5,16-position);}else if(cameraMode==='side'){camera.position.set(22,6.5,28-position);camera.lookAt(0,2.5,28-position);}else{camera.position.set(0,11,74-position);camera.lookAt(0,2.5,22-position);}updateTrainAudio();
  let activeSignal=signals[signals.length-1];
@@ -178,7 +188,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  $('signalText').textContent=sigRed?'SİNYAL: KIRMIZI (DUR)':'SİNYAL: SERBEST';
  const limit=position<650?120:position<1750?100:40;$('limitText').textContent='Hız limiti: '+limit+' km/sa';
  if(kmh>limit+2){score=Math.max(0,score-dt*1.8);$('message').textContent='HIZ İHLALİ — hızınızı düşürün';}
- $('speed').textContent=Math.round(kmh);$('target').textContent=Math.round(throttle/100*(direction===-1?65:120))+' km/sa';$('distance').textContent=(Math.max(0,position)/1000).toFixed(2)+' km';$('pressure').textContent=(5-brake*.035).toFixed(1)+' bar';$('power').textContent=Math.round(throttle/100*5600)+' kW';$('grade').textContent=(grade*100).toFixed(1)+'%';$('score').textContent=Math.round(score);
+ $('speed').textContent=Math.round(kmh);$('target').textContent=Math.round(throttle/100*(direction===-1?65:120))+' km/sa';$('distance').textContent=(Math.max(0,position)/1000).toFixed(2)+' km';$('pressure').textContent=(5-brake*.035).toFixed(1)+' bar';$('power').textContent=Math.round(throttle/100*1800)+' kW';$('grade').textContent=(grade*100).toFixed(1)+'%';$('score').textContent=Math.round(score);
  const totalMin=8*60+42+Math.floor(elapsed/60);
  const hh=String(Math.floor(totalMin/60)%24).padStart(2,'0'),mm=String(totalMin%60).padStart(2,'0');
  $('clock').textContent=hh+':'+mm;
